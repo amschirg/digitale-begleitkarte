@@ -22,7 +22,7 @@ def set_variante(v):
     if v not in APP_NAMES:
         raise ValueError(v)
     VARIANTE, APP_NAME = v, APP_NAMES[v]
-BASE_URL = os.getenv("BASE_URL", "http://localhost:8000").rstrip("/")
+BASE_URL = (os.getenv("BASE_URL") or os.getenv("RENDER_EXTERNAL_URL") or "http://localhost:8000").rstrip("/")  # Render setzt RENDER_EXTERNAL_URL automatisch
 DATA_DIR = Path(os.getenv("DATA_DIR", "./data")).resolve()
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 

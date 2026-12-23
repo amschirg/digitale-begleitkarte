@@ -16,8 +16,7 @@ für sie liegen Screenshots in der README.
 2. „New“ → „Blueprint“ → das Repository wählen → Render liest `render.yaml` und legt drei Dienste an:
    `begleitkarte-1-plattform`, `begleitkarte-3-kreislauf-simulator`, `begleitkarte-startseite`.
 3. Warten, bis alle drei „Live“ sind (der erste Build dauert ca. 5–10 min).
-4. Bei `begleitkarte-1-plattform` unter „Environment“ `BASE_URL` auf dessen eigene Adresse setzen
-   (z. B. `https://begleitkarte-1-plattform.onrender.com`) – sonst zeigen die QR-Codes auf localhost.
+4. Die Online-Adresse für die QR-Codes übernehmen die Apps automatisch von Render (`RENDER_EXTERNAL_URL`).
 5. In `0-startseite/config.js` unter `online` die beiden Adressen eintragen und hochladen (committen):
 
    ```js

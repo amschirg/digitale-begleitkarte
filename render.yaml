@@ -12,8 +12,6 @@ services:
         value: "8000"
       - key: DEMO_USERS
         value: "1"
-      - key: BASE_URL            # nach dem ersten Deploy auf die Render-Adresse setzen, z. B. https://begleitkarte-1-plattform.onrender.com
-        sync: false
   - type: web
     name: begleitkarte-3-kreislauf-simulator
     runtime: docker
