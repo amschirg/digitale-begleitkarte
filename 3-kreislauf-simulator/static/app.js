@@ -647,6 +647,7 @@ async function renderKennung() {
   const I = S.info;
   $('#k-titel').textContent = 'Kennzeichnung: ' + I.v.titel;
   $('#k-text').textContent = I.v.text;
+  $('#btn-scan').textContent = I.variante === 'fest' ? '📷 Kamera-Scan (Handy)' : '✎ Lesestift-Ansicht (Handy)';
   $('#pc-card').style.display = ['punktcode', 'punktoffline'].includes(I.variante) ? '' : 'none';
   if (!S.bauteile.length) S.bauteile = await api('/api/bauteile');
   const sel = $('#k-bauteil'), alt = sel.value;
@@ -683,7 +684,7 @@ async function zeigeKennung() {
       <div>${dl(r.bild.offline
         ? { Code: k.code, Träger: k.traeger, 'Gedruckte Zonen': (k.zonen || []).join(' → '), Belegt: `${r.bild.bytes} von ${r.bild.kapazitaet} Byte` + (r.bild.voll ? ` – Raster voll, ${r.bild.voll}× nicht nachgedruckt` : ''),
             Inhalt: 'je Zone: Kennungs-Kachel (Bauteil-Nr., Zone, CRC-16) + Kerndaten des Schritts' }
-        : { Code: k.code, Träger: k.traeger, Zonen: k.zonen, Inhalt: '72 bit je 6×6-Kachel: Sync, Bauteil-Nr. (32 bit), Zone (8 bit), CRC-16' })}</div>`;
+        : { Code: k.code, Träger: k.traeger, Zonen: k.zonen, Inhalt: '72 bit je 6×6-Kachel: Sync, Bauteil-Nr. (32 bit), Zone (8 bit), CRC-16' })}${r.bild.offline ? `<div class="sec">Gedruckte Zonen – ohne Datenbank lesbar</div><ol class="small">${(k.zonen_gedruckt || []).map((z) => `<li><b>${esc(SCHRITT_NAME[z.schritt] || z.schritt)}</b> (${dat(z.zeit)}, ${z.bytes} B): ${esc(Object.entries(z.daten || {}).map(([kk, vv]) => (INHALT_NAME[kk] || kk) + ': ' + (vv && typeof vv === 'object' ? (vv.kurz || JSON.stringify(vv)) : vv)).join(' · '))}</li>`).join('')}</ol>` : `<p class="small muted">Das Raster trägt nur Nummer + Zone – alle Angaben kommen aus der Datenbank. Ohne Datenbank: nur die Nummer.</p>`}</div>`;
     $('#pc-svg').innerHTML = r.bild.svg;
     $('#pc-svg svg').onclick = lesestift;
     $('#pc-res').innerHTML = '<p class="muted">In das Raster klicken …</p>';

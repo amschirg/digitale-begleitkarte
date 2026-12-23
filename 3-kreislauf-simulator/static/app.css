@@ -199,3 +199,4 @@ td.abw{color:var(--acc2);font-weight:600}
 .var-card #v-titel{font-weight:400;color:var(--muted)}
 .v-seg{margin-bottom:6px}
 .hero-act{flex-wrap:wrap}
+[hidden]{display:none!important}

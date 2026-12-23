@@ -474,6 +474,7 @@ async function renderKennung() {
   const I = S.info;
   $('#k-titel').textContent = 'Kennzeichnung: ' + I.v.titel;
   $('#k-text').textContent = I.v.text;
+  $('#btn-scan').textContent = I.variante === 'fest' ? '📷 Kamera-Scan (Handy)' : '✎ Lesestift-Ansicht (Handy)';
   $('#pc-card').style.display = (I.variante === 'punktcode' || I.variante === 'punktoffline') ? '' : 'none';
   if (!S.bauteile.length) S.bauteile = await api('/api/bauteile');
   const sel = $('#k-bauteil'), alt = sel.value;

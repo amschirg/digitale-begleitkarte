@@ -1,10 +1,34 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bauteilakte</title><link rel="icon" href="/static/icon.svg"><link rel="stylesheet" href="/static/style.css?v=20261128a">
-<style>main{max-width:720px}.box{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}</style></head>
+<title>Bauteilakte</title><link rel="icon" href="/static/icon.svg">
+<style>
+:root{--bg:#f5f3ee;--card:#fff;--ink:#22221f;--mut:#6b675e;--line:#e4dfd4;--acc:#1d7a5f;--off:#e0a526;--on:#2f9e78;--qr:#4a90d9}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:#22221f;color:#f3efe6;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+header b{font-size:16px}header small{color:#c9c2b3}
+main{max-width:720px;margin:0 auto;padding:16px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+.box.off{border-left:5px solid var(--off)}.box.on{border-left:5px solid var(--on)}.box.qr{border-left:5px solid var(--qr)}
+h3{margin:0 0 8px;font-size:16px}.muted{color:var(--mut)}.small{font-size:13px}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px}.dl b{font-weight:500;color:var(--mut)}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;background:#f1ede4;font-size:12px;margin-right:4px}
+.pill.ok{background:#e3f1ea;color:#155c47}.pill.no{background:#fbe3e1;color:#9b2d25}.pill.warn{background:#fbf0d9;color:#8a5a00}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+select,input{padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;min-width:0;flex:1}
+.btn{padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;font:inherit;cursor:pointer;text-decoration:none;color:var(--ink)}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+video{width:100%;border-radius:10px;background:#000}
+ol.z{padding-left:20px;margin:6px 0}ol.z li{margin:4px 0}
+ul.tl{padding-left:18px;margin:0}ul.tl li{margin:6px 0}.z{color:var(--mut);font-size:13px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg a{padding:7px 12px;text-decoration:none;color:var(--ink);font-size:14px;background:#fff}
+.seg a.on{background:var(--acc);color:#fff;font-weight:600}
+</style>
+
+</head>
 <body>
-<header class="top"><div class="brand"><b>Bauteilakte</b></div></header>
+<header><div><b>Bauteilakte</b><br><small id="unter"></small></div><div class="seg" id="modus"></div></header>
 <main>
+  <div class="box" id="raster" style="display:none"></div>
   <div class="box" id="offline" style="display:none"></div>
   <div class="box" id="kopf">lädt …</div>
   <div class="box" id="daten"></div>
@@ -13,40 +37,72 @@
 <script>
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const dat = (s) => s ? String(s).slice(0, 10).split('-').reverse().join('.') : '–';
-const dl = (o) => '<div class="dl">' + Object.entries(o || {}).filter(([k, v]) => v != null && v !== '' && k !== 'prozess_kurz').map(([k, v]) => [k, v && v.kurz ? v.kurz : v]).map(([k, v]) => `<b>${esc(k)}</b><span>${esc(typeof v === 'object' ? JSON.stringify(v) : v)}</span>`).join('') + '</div>';
+const wert = (v) => v && v.kurz ? v.kurz : v;
+const dl = (o) => '<div class="dl">' + Object.entries(o || {}).filter(([k, v]) => v != null && v !== '' && k !== 'prozess_kurz').map(([k, v]) => [k, wert(v)]).map(([k, v]) => `<b>${esc(k)}</b><span>${esc(typeof v === 'object' ? JSON.stringify(v) : v)}</span>`).join('') + '</div>';
+const LABEL = { id: 'Bauteil', name: 'Bezeichnung', kategorie: 'Kategorie', material: 'Material', masse_kg: 'Masse kg', werk: 'Werk', charge: 'Charge',
+  pd: 'Produziert', datum: 'Datum', co2: 'CO₂ kg', co2_kg: 'CO₂ kg', pk: 'Prozess', pr: 'Prüfung', pruefung: 'Prüfung', dop: 'Leistungserklärung',
+  leistungserklaerung: 'Leistungserklärung', ls: 'Lieferschein', lieferschein: 'Lieferschein', eb: 'Eingebaut', gew: 'Gewerk', gewerk: 'Gewerk',
+  vb: 'Verbindung', verbindung: 'Verbindung', pos: 'Position (GUID)', position: 'Position (GUID)', zst: 'Zustand %', zustand: 'Zustand %',
+  lw: 'Letzte Wartung', letzte_wartung: 'Letzte Wartung', sch: 'Schäden', schaeden: 'Schäden', vw: 'Verwertung', verwertung: 'Verwertung' };
+const zdl = (o) => dl(Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [LABEL[k] || k, typeof v === 'string' && /^\d{4}-\d\d-\d\dT/.test(v) ? dat(v) : v])));
+const SCHRITT = { produktion: 'Werk', logistik: 'Lieferung', einbau: 'Einbau', betrieb: 'Betrieb', rueckbau: 'Rückbau' };
 function b64(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); }
-async function inflate(bytes) {   // zlib → DecompressionStream('deflate')
-  const ds = new DecompressionStream('deflate');
-  const out = new Response(new Blob([bytes]).stream().pipeThrough(ds));
-  return JSON.parse(await out.text());
+async function inflate(bytes) { const ds = new DecompressionStream('deflate'); return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(ds)).text()); }
+function zonenListe(k) {
+  const zg = k.zonen_gedruckt || [];
+  return zg.length ? `<ol class="z">${zg.map((z) => `<li><b>Zone ${z.nr} · ${esc(SCHRITT[z.schritt] || z.schritt)}</b> <span class="z">${dat(z.zeit)} · ${z.bytes} Byte</span><br>${zdl(z.daten)}</li>`).join('')}</ol>
+    <p class="small muted">${k.bytes || 0} von ${k.kapazitaet || 1024} Byte belegt${k.voll ? ` · Raster voll (${k.voll}× nicht nachgedruckt)` : ''}</p>`
+    : '<p class="muted">Noch keine Zonen gedruckt.</p>';
 }
 (async () => {
   const p = location.pathname.split('/').filter(Boolean);
+  const ohneDB = new URLSearchParams(location.search).get('offline') === '1';
   let code;
   if (p[0] === '01') code = p.join('/');
   else if (p[0] === 'd') code = `${p[1]}/v${p[2]}`;
   else code = p[1];
-  // 1) Was steht im Code selbst? (alter wechselnder QR-Code, /d/… – in dieser Version nicht mehr erzeugt)
+  if (p[0] === 'p') {
+    document.getElementById('modus').innerHTML = `<a href="${location.pathname}" class="${ohneDB ? '' : 'on'}">mit Datenbank</a><a href="${location.pathname}?offline=1" class="${ohneDB ? 'on' : ''}">ohne Datenbank</a>`;
+  }
+  // alter wechselnder QR-Code (/d/…): Daten im Code selbst
   if (p[0] === 'd' && location.hash.length > 1) {
     try {
       const d = await inflate(b64(location.hash.slice(1)));
-      document.getElementById('offline').style.display = '';
-      document.getElementById('offline').innerHTML = '<h3>Daten aus dem Etikett selbst (offline lesbar)</h3>' + dl({
-        'Bauteil': d.id, 'Bezeichnung': d.name, 'Kategorie': d.kategorie, 'Material': d.material, 'Masse kg': d.masse_kg, 'Etikett-Version': d.v,
-        'gedruckt bei': d.s, 'Vorgänger-Prüfsumme': d.vh, 'Werk': d.werk, 'Charge': d.charge, 'Produziert': dat(d.pd), 'CO₂ kg': d.co2, 'Prozess': d.pk,
-        'Eingebaut': dat(d.eb), 'Gewerk': d.gew, 'Zustand %': d.zst, 'Letzte Wartung': dat(d.lw), 'Verwertung': d.vw });
+      const o = document.getElementById('offline'); o.style.display = '';
+      o.innerHTML = '<h3>Daten aus dem Etikett selbst (offline lesbar)</h3>' + dl({ Bauteil: d.id, Bezeichnung: d.name, Kategorie: d.kategorie, Material: d.material,
+        'Masse kg': d.masse_kg, Werk: d.werk, Charge: d.charge, Produziert: dat(d.pd), Eingebaut: dat(d.eb), Gewerk: d.gew, 'Zustand %': d.zst, Verwertung: d.vw });
     } catch (e) { console.warn(e); }
   }
-  // 2) Online-Auflösung über die Datenbank
   try {
+    // (Simulation: die Antwort wird auch für „ohne Datenbank“ geholt, angezeigt wird dann nur, was der Stift aus dem Raster liest)
     const r = await fetch('/api/aufloesen?code=' + encodeURIComponent(code));
     if (!r.ok) throw new Error((await r.json()).detail);
-    const a = await r.json(); const b = a.bauteil;
+    const a = await r.json(); const b = a.bauteil, k = b.kennung || {};
     document.title = b.name;
+    const ra = document.getElementById('raster');
+    if (k.variante === 'punktoffline') {
+      document.getElementById('unter').textContent = 'TipToi offline · ' + code;
+      ra.style.display = ''; ra.className = 'box off';
+      ra.innerHTML = `<h3>Vom Lesestift aus dem Raster gelesen <span class="pill ok">auch ohne Datenbank</span></h3>` + zonenListe(k);
+    } else if (k.variante === 'punktcode') {
+      document.getElementById('unter').textContent = 'TipToi online · ' + code;
+      ra.style.display = ''; ra.className = 'box on';
+      ra.innerHTML = `<h3>Vom Lesestift aus dem Raster gelesen</h3>${dl({ Nummer: code, Zonen: (k.zonen || []).join(' · ') })}
+        <p class="small muted">Das Raster trägt nur Nummer und Zone (wie beim tiptoi-Stift). Alle Angaben kommen aus der Datenbank.</p>`;
+    } else {
+      document.getElementById('unter').textContent = 'QR-Code dauerhaft · ' + code;
+    }
+    if (ohneDB) {
+      document.getElementById('kopf').innerHTML = `<h3>Datenbank nicht erreichbar</h3><p class="muted">${k.variante === 'punktoffline'
+        ? 'Lesbar sind nur die Kerndaten oben aus dem Raster – sie reichen z. B. beim Rückbau oft für die Entscheidung.'
+        : 'Ohne Datenbank bleibt nur die Nummer des Bauteils – keine Charge, keine Prüfung, kein Zustand.'}</p>`;
+      document.getElementById('daten').style.display = 'none'; document.getElementById('lauf').style.display = 'none';
+      return;
+    }
     document.getElementById('kopf').innerHTML = `<h3>${esc(b.name)}</h3><p><span class="pill">${esc(b.id)}</span><span class="pill">${esc(b.kategorie)}</span>
-      <span class="pill">${esc(b.phase)}</span> ${esc(b.status || '')}</p>${a.hinweis ? `<p><span class="pill no">${esc(a.hinweis)}</span></p>` : '<p><span class="pill ok">Kennung gültig</span> aktuell aus der Datenbank</p>'}`
+      <span class="pill">${esc(b.phase)}</span> ${esc(b.status || '')}</p>${a.hinweis ? `<p><span class="pill no">${esc(a.hinweis)}</span></p>` : '<p><span class="pill ok">Kennung gültig</span> vollständige Akte aus der Datenbank</p>'}`
       + dl({ Kennung: code, Material: b.material, Masse: b.masse_kg + ' kg', Zustand: (b.zustand ?? 100) + ' %', Lebenszyklus: b.lebenszyklus, Vorgänger: b.vorgaenger, Nachfolger: b.nachfolger });
-    document.getElementById('daten').innerHTML = Object.entries(b.daten || {}).map(([k, v]) => `<h3>${esc(k)}</h3>` + dl(v)).join('') || '<p class="muted">noch keine Lebenszyklus-Daten</p>';
+    document.getElementById('daten').innerHTML = Object.entries(b.daten || {}).map(([kk, v]) => `<h3>${esc(kk)}</h3>` + dl(v)).join('') || '<p class="muted">noch keine Lebenszyklus-Daten</p>';
     document.getElementById('lauf').innerHTML = '<h3>Lebenslauf</h3><ul class="tl">' + a.ereignisse.map((e) => `<li><span class="z">${dat(e.zeit)}</span> <b>${esc(e.typ)}</b><br>${esc(e.daten?.text || '')}</li>`).join('') + '</ul>';
   } catch (e) {
     document.getElementById('kopf').innerHTML = `<h3>Datenbank nicht erreichbar</h3><p class="muted">${esc(e.message)} – Kennung: ${esc(code)}</p>`;
