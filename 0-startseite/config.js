@@ -9,8 +9,8 @@ window.BK_CONFIG = {
     simulator: "http://localhost:8170",
   },
   online: {
-    plattform: "",
+    plattform: "https://begleitkarte-1-plattform.onrender.com",
     datenbanken: "",
-    simulator: "",
+    simulator: "https://begleitkarte-3-kreislauf-simulator.onrender.com",
   },
 };
