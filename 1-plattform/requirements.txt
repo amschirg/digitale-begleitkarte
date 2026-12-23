@@ -1,0 +1,13 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+ifcopenshell>=0.8.0
+segno>=1.6
+numpy>=1.26
+paho-mqtt>=2.0
+cryptography>=42
+# PRO
+reportlab>=4.0
+openpyxl>=3.1
+python-docx>=1.1
+pypdf>=4.0

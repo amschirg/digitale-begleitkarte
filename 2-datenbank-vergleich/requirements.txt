@@ -1,0 +1,10 @@
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+ifcopenshell>=0.8.0
+segno>=1.6
+numpy>=1.26
+psycopg[binary]>=3.1
+pymongo>=4.6
+neo4j>=5.20
+redis>=5.0

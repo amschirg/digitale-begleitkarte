@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+# Laufzeitdaten der Apps
+data/
+*.sqlite
+# Betriebssystem
+.DS_Store
+Thumbs.db
+# lokale Einstellungen
+.env

@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digitale Begleitkarte – Prototyp</title>
+<link rel="stylesheet" href="/static/style.css">
+<script type="importmap">{"imports": {"three": "/static/vendor/three.module.min.js"}}</script>
+<script>if (new URLSearchParams(location.search).has('embed') || window.self !== window.top) document.documentElement.classList.add('twin-embed'); if (/[?&](pick|mark|guid)=/.test(location.search)) document.documentElement.classList.add('twin-pick');</script>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="tag">PRO</span> Digitale Begleitkarte <span class="mut">– Fertigung · Bau · Betrieb & Rückbau</span></div>
+  <div class="hstats">
+    <span title="Simulationszeit">🕒 <b id="clock">–</b></span>
+    <span title="Ereignisse in der Begleitkarte (EPCIS)">Ereignisse <b id="evcount">0</b></span>
+    <span id="chain" class="chip" title="Hash-Kette der Ereignisse prüfen">Kette prüfen</span>
+    <span id="mode" class="chip" title="Betriebsmodus (Klick zum Umschalten, falls berechtigt)">Simulation</span>
+  </div>
+  <div class="hbtns">
+    <a class="btn ghost" href="/api/export/ifc" id="exIfc" data-perm="export">IFC</a>
+    <a class="btn ghost" href="/api/export/epcis" data-perm="export">EPCIS</a>
+    <a class="btn ghost" href="/api/export/materialpass" data-perm="export">Materialpass</a>
+    <a class="btn ghost" href="/etiketten" target="_blank">Etiketten</a>
+    <a class="btn ghost" href="/scan" target="_blank">Scanner</a>
+    <a class="btn ghost" href="/admin" data-perm="admin">Admin</a>
+    <span class="userchip"><b id="uname">–</b><span id="urole" class="mut"></span></span>
+    <button class="btn ghost" id="logout">Abmelden</button>
+  </div>
+</header>
+
+<nav id="steps">
+  <button data-step="uebersicht" class="on">Übersicht</button>
+  <button data-step="fertigung"><i class="d s1"></i>1 Fertigung</button>
+  <button data-step="lieferung"><i class="d s2"></i>2 Lieferung</button>
+  <button data-step="logistik"><i class="d s2"></i>3 Baustellenlogistik</button>
+  <button data-step="bau"><i class="d s2"></i>4 Bau</button>
+  <button data-step="abnahme"><i class="d s2"></i>5 Abnahme</button>
+  <button data-step="betrieb"><i class="d s3"></i>6 Betrieb</button>
+  <button data-step="rueckbau"><i class="d s3"></i>7 Rückbau</button>
+  <span class="sep"></span>
+  <button data-step="pro:produktion" data-perm="fertigung,simulation,dashboard">▣ Produktion live</button>
+  <button data-step="pro:maengel">⚠ Mängel</button>
+  <button data-step="pro:abrechnung" data-perm="abrechnung,abrechnung_pruefen">€ Abrechnung</button>
+  <button data-step="pro:anforderungen" data-perm="dokumente,abrechnung">§ Anforderungen</button>
+</nav>
+<div id="workspace" class="hidden"><iframe id="wsFrame" title="PRO-Arbeitsbereich"></iframe></div>
+<main>
+  <!-- ======================== Steuerung je Schritt ======================== -->
+  <aside id="left">
+    <div class="pane" data-pane="uebersicht">
+      <section class="grp">
+        <h3>Modell / Zwilling</h3>
+        <div class="row">
+          <button id="btnDemo" class="btn">Demo-Haus erzeugen</button>
+          <label class="btn ghost file">IFC hochladen<input type="file" id="fileIfc" accept=".ifc"></label>
+        </div>
+        <div id="modelInfo" class="small mut">Noch kein Modell geladen.</div>
+      </section>
+      <section class="grp"><h3>Ablauf</h3><div id="overview"></div>
+        <button id="btnAuto" class="btn primary" style="width:100%;margin-top:8px">▶ Automatik bis Abnahme (Simulation)</button></section>
+    </div>
+    <div class="pane hidden" data-pane="fertigung">
+      <section class="grp sys s1"><h3><span class="dot"></span>System 1 · Fertigung (Ziegelwerk)</h3>
+        <button class="step" data-a="bedarf"><b>Bedarf</b><span>Stückliste aus dem Zwilling, Produktpässe anlegen</span></button>
+        <button class="step" data-a="produktion"><b>Produktion</b><span>Chargen, Werks-QS, Paletten + QR-Etikett</span></button>
+        <button class="step" data-a="versand"><b>Versand</b><span>Lieferungen + digitaler Lieferschein</span></button></section>
+      <section class="grp"><h3>Chargen</h3><div id="info-fertigung" class="info"></div></section>
+    </div>
+    <div class="pane hidden" data-pane="lieferung">
+      <section class="grp sys s2"><h3><span class="dot"></span>Anlieferung & Warenannahme</h3>
+        <button class="step" data-a="anlieferung"><b>Anlieferung simulieren</b><span>Transport, Warenannahme per QR-Scan, Reklamation</span></button>
+        <p class="small mut">Im Echtbetrieb: Fahrer bestätigt Abholung/Zustellung, Polier nimmt per Scanner-App an oder reklamiert.</p></section>
+      <section class="grp"><h3>Lieferungen</h3><div id="info-lieferung" class="info"></div></section>
+    </div>
+    <div class="pane hidden" data-pane="logistik">
+      <section class="grp sys s2"><h3><span class="dot"></span>Baustellenlogistik</h3>
+        <button class="step" data-a="logistik"><b>Einlagern simulieren</b><span>Lagerzonen zuweisen</span></button>
+        <p class="small mut">Bereitstellung am Roboter erfolgt automatisch beim Bau oder per Scanner-App („Am Roboter bereitstellen“).</p></section>
+      <section class="grp"><h3>Lagerzonen & Arbeitsbereiche</h3><div id="info-logistik" class="info"></div></section>
+    </div>
+    <div class="pane hidden" data-pane="bau">
+      <section class="grp sys s2"><h3><span class="dot"></span>Bau mit Robotern</h3>
+        <button class="step" data-a="bau"><b>Alle Abschnitte simulieren</b><span>Verlegen, Scan, Freigabe, Übergabe R1 → R2</span></button>
+        <div id="secs" class="secs"></div></section>
+      <section class="grp"><h3>Roboter & Issues</h3><div id="info-bau" class="info"></div></section>
+    </div>
+    <div class="pane hidden" data-pane="abnahme">
+      <section class="grp sys s2"><h3><span class="dot"></span>Abnahme & Übergabe</h3><div id="info-abnahme" class="info"></div>
+        <button class="step" data-a="abnahme"><b>Förmliche Abnahme</b><span>Übergabe Zwilling (IFC) an den Betrieb</span></button>
+        <div class="row"><a class="btn ghost" href="/api/export/ifc" data-perm="export">IFC</a><a class="btn ghost" href="/api/export/epcis" data-perm="export">EPCIS</a>
+        <a class="btn ghost" href="/api/export/materialpass" data-perm="export">Materialpass</a></div></section>
+    </div>
+    <div class="pane hidden" data-pane="betrieb">
+      <section class="grp sys s3"><h3><span class="dot"></span>Betrieb</h3>
+        <div class="row3">
+          <button class="step mini" data-a="jahr"><b>Jahr</b><span>Begehung</span></button>
+          <button class="step mini" data-a="schaden"><b>Schaden</b><span>Riss + Charge</span></button>
+          <button class="step mini" data-a="umbau"><b>Umbau</b><span>neue Öffnung</span></button>
+        </div></section>
+      <section class="grp"><h3>Offene Punkte im Betrieb</h3><div id="info-betrieb" class="info"></div></section>
+    </div>
+    <div class="pane hidden" data-pane="rueckbau">
+      <section class="grp sys s3"><h3><span class="dot"></span>Rückbau</h3><div id="info-rueckbau" class="info"></div></section>
+    </div>
+    <section class="grp ctl">
+      <div class="row"><button id="btnStop" class="btn ghost">■ Stopp</button>
+        <label class="small mut" style="flex:1">Robotertempo<input type="range" id="speed" min="0" max="0.2" step="0.005" value="0.02"></label></div>
+      <div id="modehint" class="small mut"></div>
+      <div id="busy" class="busy hidden"><div class="bar"><i id="bar"></i></div><div id="busyMsg" class="small"></div></div>
+      <div id="err" class="err hidden"></div>
+    </section>
+  </aside>
+
+  <!-- ======================== 3D + Tabs ======================== -->
+  <section id="center">
+    <div id="viewer">
+      <canvas id="three"></canvas>
+      <div id="legend"></div>
+      <div id="robots"></div>
+      <div id="counts"></div>
+      <div id="hint" class="small">Stein oder Palette anklicken → Begleitkarte · Ziehen = drehen, Rechtsklick = verschieben, Rad = zoomen</div>
+    </div>
+    <div id="tabs">
+      <nav>
+        <button data-t="events" class="on">Ereignisse</button>
+        <button data-t="bom">Stückliste</button>
+        <button data-t="lots">Chargen</button>
+        <button data-t="pallets">Paletten</button>
+        <button data-t="issues">Issues (BCF)</button>
+        <button data-t="handovers">Übergaben R1 → R2</button>
+        <button data-t="rueckbau">Rückbau-Optionen</button>
+      </nav>
+      <div id="tabbody"></div>
+    </div>
+  </section>
+
+  <!-- ======================== Begleitkarte ======================== -->
+  <aside id="right">
+    <div id="card" class="empty">
+      <div class="tag">BEGLEITKARTE</div>
+      <p class="mut">Wähle einen Stein im 3D-Modell, eine Palette oder eine Charge aus.</p>
+      <p class="small mut">Der QR-Code enthält nur eine feste URL (GS1 Digital Link). Dahinter wächst der Lebenslauf mit jedem Schritt. Im Modus „Kompakt“ siehst du, wie groß der QR würde, wenn alle Daten direkt im Code stünden.</p>
+    </div>
+  </aside>
+</main>
+
+<dialog id="dlg"><form method="dialog"><button class="x">✕</button></form><div id="dlgBody"></div></dialog>
+<script type="module" src="/static/app.js?v=20261222k"></script>
+</body>
+</html>

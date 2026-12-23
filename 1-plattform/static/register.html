@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konto – Digitale Begleitkarte</title><link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/auth.css"></head>
+<body><div class="auth">
+  <div class="side"><div class="tag" style="color:#fff;opacity:.8">DIGITALE BEGLEITKARTE</div>
+    <h1 id="stitle">Zugang beantragen</h1><p id="stext">So läuft die Registrierung ab:</p>
+    <ul id="rsteps"><li><i>1</i><span>Konto mit E-Mail und Passwort anlegen – oder mit Google</span></li>
+      <li><i>2</i><span>E-Mail-Adresse über den Link in der Mail bestätigen</span></li>
+      <li><i>3</i><span>Der Administrator ordnet dich deiner Firma zu und vergibt die Rolle</span></li>
+      <li><i>4</i><span>Du bekommst eine Mail und kannst dich anmelden – Web und Scanner-App</span></li></ul>
+    <div class="foot">Deine Rolle bestimmt, welche Daten der Begleitkarte du siehst und welche Aktionen du auslösen darfst.</div></div>
+  <div class="form" id="box"></div></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const token = new URLSearchParams(location.search).get('token');
+const post = async (u, b) => { const r = await fetch(u, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(b)});
+  const d = await r.json(); if (!r.ok) throw new Error(typeof d.detail === 'string' ? d.detail : 'Fehler'); return d; };
+const msg = (k, t) => { $('#msg').innerHTML = `<div class="msg ${k}">${esc(t)}</div>`; };
+
+// Passwortstärke (nur Hinweis – die verbindliche Prüfung macht der Server)
+function strength(pw) {
+  let s = Math.min(pw.length, 20) * 3;
+  s += [/[a-z]/, /[A-Z]/, /\d/, /[^\w]/].filter((r) => r.test(pw)).length * 10;
+  if (pw.length < 10) s = Math.min(s, 30);
+  return Math.min(100, s);
+}
+function meter(inp) {
+  const m = inp.parentElement.querySelector('.meter i'), h = inp.parentElement.querySelector('.hint');
+  inp.oninput = () => { const s = strength(inp.value); m.style.width = s + '%';
+    m.style.background = s < 45 ? 'var(--bad)' : s < 75 ? '#ba7517' : 'var(--ok)';
+    h.textContent = !inp.value ? 'Mind. 10 Zeichen, 3 von 4 Zeichenarten – oder einfach ein langer Satz (16+ Zeichen).' : s < 45 ? 'schwach' : s < 75 ? 'mittel' : 'stark'; };
+  inp.oninput();
+}
+const pwField = (id, label) => `<div><label for="${id}">${label}</label><input id="${id}" type="password" autocomplete="new-password" required>
+  <div class="meter"><i></i></div><div class="hint"></div></div>`;
+const googleBtn = (txt) => `<a class="google" href="/auth/google?next=/"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>${txt}</a><div class="or">oder mit E-Mail</div>`;
+
+async function registerView() {
+  const c = await (await fetch('/api/auth/config')).json();
+  if (!c.registrierung) {
+    $('#box').innerHTML = `<h2>Registrierung geschlossen</h2><p class="sub">Neue Konten werden nur per Einladung durch den Administrator angelegt.</p><a href="/login">Zur Anmeldung</a>`;
+    return;
+  }
+  $('#box').innerHTML = `<h2>Konto anlegen</h2><p class="sub">Du hast schon ein Konto? <a href="/login">Anmelden</a></p><div id="msg"></div>
+    ${c.google ? googleBtn('Mit Google registrieren') : ''}
+    <form id="f" novalidate>
+      <div class="row2"><div><label for="name">Vor- und Nachname</label><input id="name" autocomplete="name" required></div>
+        <div><label for="tel">Telefon (optional)</label><input id="tel" autocomplete="tel"></div></div>
+      <label for="email">E-Mail-Adresse (= Benutzername)</label><input id="email" type="email" autocomplete="email" required>
+      ${pwField('pw', 'Passwort')}
+      <label for="pw2">Passwort wiederholen</label><input id="pw2" type="password" autocomplete="new-password" required>
+      <div class="row2"><div><label for="firma">Firma</label><input id="firma" autocomplete="organization" placeholder="z. B. Bau Mustermann GmbH"></div>
+        <div><label for="rolle">Gewünschte Rolle</label><select id="rolle"><option value="">– bitte wählen –</option>
+        ${c.rollen.map((r) => `<option value="${r.key}">${esc(r.label)}</option>`).join('')}</select></div></div>
+      <label for="nachricht">Nachricht an den Administrator (optional)</label><textarea id="nachricht" rows="2" placeholder="z. B. Projekt, Bauvorhaben, Ansprechpartner"></textarea>
+      <input class="hp" id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="check"><input type="checkbox" id="ds"> <span>Ich stimme zu, dass meine Angaben zur Kontoverwaltung gespeichert werden. Meine Aktionen auf der Plattform werden mit Name und Firma in den Begleitkarten protokolliert.</span></label>
+      <button class="btn primary wide">Konto anlegen</button></form>`;
+  meter($('#pw'));
+  $('#f').onsubmit = async (e) => {
+    e.preventDefault();
+    if ($('#pw').value !== $('#pw2').value) return msg('bad', 'Die Passwörter stimmen nicht überein.');
+    try {
+      await post('/api/register', {name: $('#name').value, telefon: $('#tel').value, email: $('#email').value, password: $('#pw').value,
+        firma: $('#firma').value, rolle: $('#rolle').value, nachricht: $('#nachricht').value, website: $('#website').value, datenschutz: $('#ds').checked});
+      $('#box').innerHTML = `<h2>Bitte E-Mail bestätigen</h2><div class="msg ok">Wir haben dir eine E-Mail an <b>${esc($('#email').value)}</b> geschickt.
+        Klicke auf den Link darin (48 Stunden gültig). Danach prüft der Administrator deine Anfrage.</div>
+        <p class="small mut">Keine Mail bekommen? Spam-Ordner prüfen oder <a href="#" id="rs">Link erneut senden</a>.</p>
+        <p class="small mut">${c.smtp ? '' : 'Hinweis Prototyp: Es ist kein Mailserver eingerichtet – der Administrator sieht die Mail unter Verwaltung → Postausgang.'}</p>
+        <a class="btn wide" href="/login">Zur Anmeldung</a>`;
+      const em = $('#email')?.value;
+      $('#rs').onclick = async (ev) => { ev.preventDefault(); await post('/api/verify/resend', {email: em}); ev.target.textContent = 'gesendet ✓'; };
+    } catch (err) { msg('bad', err.message); }
+  };
+}
+
+function forgotView() {
+  $('#stitle').textContent = 'Passwort vergessen'; $('#stext').textContent = 'Kein Problem – du bekommst einen Link, mit dem du ein neues Passwort festlegst.';
+  $('#rsteps').innerHTML = '<li><i>1</i><span>E-Mail-Adresse eingeben</span></li><li><i>2</i><span>Link in der Mail öffnen (1 Stunde gültig)</span></li><li><i>3</i><span>Neues Passwort festlegen – alle anderen Sitzungen werden abgemeldet</span></li>';
+  $('#box').innerHTML = `<h2>Passwort zurücksetzen</h2><p class="sub">Gib die E-Mail-Adresse deines Kontos ein.</p><div id="msg"></div>
+    <form id="f"><label for="email">E-Mail-Adresse</label><input id="email" type="email" autocomplete="email" required>
+    <button class="btn primary wide">Link senden</button></form><div class="links"><a href="/login">Zurück zur Anmeldung</a></div>`;
+  $('#f').onsubmit = async (e) => {
+    e.preventDefault();
+    try { await post('/api/password/forgot', {email: $('#email').value});
+      msg('ok', 'Wenn es zu dieser Adresse ein Konto gibt, ist eine E-Mail mit dem Link unterwegs.'); $('#f').classList.add('hidden'); }
+    catch (err) { msg('bad', err.message); }
+  };
+}
+
+async function resetView() {
+  const r = await fetch('/api/password/token?token=' + encodeURIComponent(token || ''));
+  if (!r.ok) {
+    $('#box').innerHTML = `<h2>Link ungültig</h2><div class="msg bad">Der Link ist abgelaufen oder wurde schon benutzt.</div><a href="/passwort-vergessen">Neuen Link anfordern</a>`;
+    return;
+  }
+  const t = await r.json(), invite = t.art === 'invite';
+  $('#stitle').textContent = invite ? 'Willkommen!' : 'Neues Passwort';
+  $('#stext').textContent = invite ? 'Du wurdest eingeladen. Lege ein Passwort fest – danach bist du direkt angemeldet.' : 'Lege ein neues Passwort fest. Alle anderen Sitzungen werden danach abgemeldet.';
+  $('#rsteps').innerHTML = '';
+  $('#box').innerHTML = `<h2>${invite ? 'Passwort festlegen' : 'Neues Passwort'}</h2><p class="sub">${esc(t.name)} · ${esc(t.email)}</p><div id="msg"></div>
+    <form id="f">${pwField('pw', 'Neues Passwort')}<label for="pw2">Passwort wiederholen</label><input id="pw2" type="password" autocomplete="new-password" required>
+    <button class="btn primary wide">Speichern</button></form>`;
+  meter($('#pw'));
+  $('#f').onsubmit = async (e) => {
+    e.preventDefault();
+    if ($('#pw').value !== $('#pw2').value) return msg('bad', 'Die Passwörter stimmen nicht überein.');
+    try { const d = await post('/api/password/reset', {token, password: $('#pw').value});
+      location.href = d.user ? '/' : '/login?msg=' + (d.wartet ? 'wartet' : 'passwort_neu'); }
+    catch (err) { msg('bad', err.message); }
+  };
+}
+
+({'/registrieren': registerView, '/passwort-vergessen': forgotView, '/passwort-neu': resetView}[location.pathname] || registerView)();
+</script></body></html>

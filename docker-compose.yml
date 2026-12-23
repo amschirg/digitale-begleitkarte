@@ -1,0 +1,116 @@
+# Digitale Begleitkarte – Prototypen zur Abgabe (ein Docker-Projekt)
+#
+#   1 · Plattform          (ehem. v4 PRO)            http://localhost:8140   Login z. B. admin / demo, Scanner: /scan
+#   2 · Datenbank-Vergleich (ehem. v6)               http://localhost:8160
+#   3 · Kreislauf-Simulator                          http://localhost:8170
+#
+# In jeder Version wählbar: Kennzeichnung QR-Code dauerhaft · TipToi online · TipToi offline
+# In Version 2 zusätzlich:  Datenbank PostgreSQL · MongoDB + Neo4j + Redis
+#
+#   docker compose up -d --build                  alles starten (erster Start dauert einige Minuten)
+#   docker compose up -d --build plattform        nur Version 1   (analog: datenbanken, simulator)
+#   docker compose --profile startseite up -d     zusätzlich die Startseite (wie in der Online-Demo) → http://localhost:8100
+#   docker compose stop datenbanken               eine Version anhalten (Daten bleiben)
+#   docker compose down                           alles stoppen (Daten bleiben in den Volumes)
+#   docker compose down -v                        alles inklusive Daten löschen
+#
+#   Neo4j-Browser http://localhost:7475 (neo4j / begleitkarte) · PostgreSQL localhost:5434 · MongoDB localhost:27019
+name: begleitkarte-abgabe
+
+services:
+  # ---------------------------------------------------------------- Startseite (nur mit --profile startseite; gedacht für die Online-Demo)
+  startseite:
+    profiles: ["startseite"]
+    build: ./0-startseite
+    image: begleitkarte-0-startseite
+    container_name: begleitkarte-0-startseite
+    restart: unless-stopped
+    ports: ["8100:80"]
+  # ---------------------------------------------------------------- 1 · Plattform (ehem. v4 PRO)
+  plattform:
+    build: ./1-plattform
+    image: begleitkarte-1-plattform
+    container_name: begleitkarte-1-plattform
+    restart: unless-stopped
+    ports: ["8140:8000"]
+    environment:
+      BASE_URL: "${BASE_URL_PLATTFORM:-http://localhost:8140}"
+      DEMO_USERS: "${DEMO_USERS:-1}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
+    volumes: ["plattform-daten:/data"]
+
+  # ---------------------------------------------------------------- 2 · Datenbank-Vergleich (ehem. v6)
+  datenbanken:
+    build: ./2-datenbank-vergleich
+    image: begleitkarte-2-datenbank-vergleich
+    container_name: begleitkarte-2-datenbank-vergleich
+    restart: unless-stopped
+    ports: ["8160:8000"]
+    environment:
+      VARIANTE: fest
+      DB: postgres
+      BASE_URL: "${BASE_URL_DATENBANKEN:-http://localhost:8160}"
+      POSTGRES_URL: postgresql://begleitkarte:begleitkarte@postgres:5432/postgres
+      MONGO_URL: mongodb://mongo:27017
+      NEO4J_URL: bolt://neo4j:7687
+      NEO4J_USER: neo4j
+      NEO4J_PASSWORD: begleitkarte
+      REDIS_URL: redis://redis:6379/0
+    volumes: ["datenbanken-daten:/data"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      mongo: {condition: service_healthy}
+      neo4j: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  # ---------------------------------------------------------------- 3 · Kreislauf-Simulator (Varianten-Vergleich und Studie, ohne Datenbank)
+  simulator:
+    build: ./3-kreislauf-simulator
+    image: begleitkarte-3-kreislauf-simulator
+    container_name: begleitkarte-3-kreislauf-simulator
+    restart: unless-stopped
+    ports: ["8170:8000"]
+    environment: {VARIANTE: fest, BASE_URL: "${BASE_URL_SIM:-http://localhost:8170}"}
+
+  # ---------------------------------------------------------------- Datenbank-Server (nur für Version 2)
+  postgres:
+    image: postgres:16-alpine
+    container_name: begleitkarte-db-postgres
+    restart: unless-stopped
+    environment: {POSTGRES_USER: begleitkarte, POSTGRES_PASSWORD: begleitkarte, POSTGRES_DB: postgres}
+    ports: ["5434:5432"]
+    volumes: ["postgres-daten:/var/lib/postgresql/data"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U begleitkarte"], interval: 5s, timeout: 5s, retries: 30}
+  mongo:
+    image: mongo:7
+    container_name: begleitkarte-db-mongo
+    restart: unless-stopped
+    ports: ["27019:27017"]
+    volumes: ["mongo-daten:/data/db"]
+    healthcheck: {test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"], interval: 5s, timeout: 5s, retries: 30}
+  neo4j:
+    image: neo4j:5-community
+    container_name: begleitkarte-db-neo4j
+    restart: unless-stopped
+    ports: ["7475:7474", "7688:7687"]
+    environment:
+      NEO4J_AUTH: neo4j/begleitkarte
+      NEO4J_server_memory_heap_max__size: 512m
+      NEO4J_server_memory_pagecache_size: 256m
+    volumes: ["neo4j-daten:/data"]
+    healthcheck: {test: ["CMD-SHELL", "cypher-shell -u neo4j -p begleitkarte 'RETURN 1' || exit 1"], interval: 10s, timeout: 10s, retries: 30, start_period: 30s}
+  redis:
+    image: redis:7-alpine
+    container_name: begleitkarte-db-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes: ["redis-daten:/data"]
+    healthcheck: {test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 30}
+
+volumes:
+  plattform-daten:
+  datenbanken-daten:
+  postgres-daten:
+  mongo-daten:
+  neo4j-daten:
+  redis-daten:

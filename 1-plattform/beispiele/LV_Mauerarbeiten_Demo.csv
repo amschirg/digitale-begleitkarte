@@ -1,0 +1,7 @@
+﻿OZ;Kurztext;Menge;Einheit;EP
+01.0010;Baustelleneinrichtung einrichten, vorhalten und räumen;1;psch;4500,00
+02.0010;Mauerwerk Außenwand Planziegel d = 36,5 cm, Dünnbettmörtel, robotisch versetzt;47,5;m2;132,40
+02.0020;Mauerwerk Innenwand Planziegel d = 17,5 cm, Dünnbettmörtel;10,0;m2;84,10
+02.0030;Ziegel-Flachsturz für Wanddicke 36,5 cm, Auflager je 12,5 cm;6;Stk;168,00
+02.0040;Ziegel-Flachsturz für Wanddicke 17,5 cm;1;Stk;98,00
+03.0010;Digitale Bestandsdokumentation (IFC mit Begleitkarte, EPCIS);1;psch;2800,00

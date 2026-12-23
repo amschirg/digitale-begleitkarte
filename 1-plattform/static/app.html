@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b3436">
+<title>Digitale Begleitkarte</title><link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/shell.css?v=20261222k"></head>
+<body>
+<header class="brandbar">
+  <button class="burger" id="burger" aria-label="Navigation">☰</button>
+  <a class="logo" href="#/projekt"><span class="mark"><i></i><i></i><i></i><i></i></span><span><b>Digitale Begleitkarte</b><small id="edition">1 · Plattform</small></span></a>
+  <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="search" placeholder="Code, SSCC, Charge oder Bauteil-ID öffnen …" autocomplete="off"></div>
+  <div class="bb-right">
+    <div class="busy hidden" id="busy"><i></i><span id="busytxt"></span><button class="btn sm" id="stop">Stopp</button></div>
+    <a class="tchip hidden" id="portal-link" href="#" title="Zur Startseite mit allen drei Versionen">⌂ Startseite</a>
+    <label class="tchip kz" title="Kennzeichnung der Bauteile – gilt für die ganze Plattform">Kennung
+      <select id="kz"><option value="fest">QR-Code</option><option value="punktcode">TipToi online</option><option value="punktoffline">TipToi offline</option></select></label>
+    <span class="tchip" id="clock" title="Simulationszeit"></span>
+    <span class="tchip" id="mode"></span>
+    <div class="user"><button id="ubtn"><span class="avatar" id="avatar"></span><span class="who"><b id="uname"></b><small id="urole"></small></span></button>
+      <div class="menu hidden" id="umenu"><a href="#/konto">Mein Konto</a><a href="#" id="myfirm">Mein Firmenprofil</a><a href="/scan" target="_blank">Scanner-App (Handy)</a>
+        <a href="/zwilling" target="_blank" id="m3d">3D-Zwilling im eigenen Fenster</a><a href="/docs" target="_blank">API-Dokumentation</a><hr><button id="logout">Abmelden</button></div></div>
+  </div>
+</header>
+<nav class="navbar" id="navbar"></nav>
+<div class="solobar"><b id="solotitle"></b><a href="/" target="_blank" id="solomain">Hauptansicht öffnen ↗</a></div>
+<div class="main" id="main"><div class="page" id="page"></div></div>
+<div class="drawer" id="drawer"><div class="dh"><b id="dtitle">Begleitkarte</b><a class="btn sm" id="dpop" target="_blank">↗ Scanner</a><button class="btn sm" id="dclose">✕</button></div><iframe id="dframe" title="Begleitkarte"></iframe></div>
+<script src="/static/shell.js?v=20261222k"></script>
+<script src="/static/gewerke.js?v=20261122a"></script>
+<script src="/static/firmenabrechnung.js?v=20261122a"></script>
+</body></html>

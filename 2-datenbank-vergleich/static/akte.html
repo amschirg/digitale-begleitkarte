@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bauteilakte</title><link rel="icon" href="/static/icon.svg"><link rel="stylesheet" href="/static/style.css?v=20261128a">
+<style>main{max-width:720px}.box{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}</style></head>
+<body>
+<header class="top"><div class="brand"><b>Bauteilakte</b></div></header>
+<main>
+  <div class="box" id="offline" style="display:none"></div>
+  <div class="box" id="kopf">lädt …</div>
+  <div class="box" id="daten"></div>
+  <div class="box" id="lauf"></div>
+</main>
+<script>
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const dat = (s) => s ? String(s).slice(0, 10).split('-').reverse().join('.') : '–';
+const dl = (o) => '<div class="dl">' + Object.entries(o || {}).filter(([, v]) => v != null && v !== '').map(([k, v]) => `<b>${esc(k)}</b><span>${esc(typeof v === 'object' ? JSON.stringify(v) : v)}</span>`).join('') + '</div>';
+function b64(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); }
+async function inflate(bytes) {   // zlib → DecompressionStream('deflate')
+  const ds = new DecompressionStream('deflate');
+  const out = new Response(new Blob([bytes]).stream().pipeThrough(ds));
+  return JSON.parse(await out.text());
+}
+(async () => {
+  const p = location.pathname.split('/').filter(Boolean);
+  let code;
+  if (p[0] === '01') code = p.join('/');
+  else if (p[0] === 'd') code = `${p[1]}/v${p[2]}`;
+  else code = p[1];
+  // 1) Was steht im Code selbst? (nur wechselnder QR-Code trägt Daten – funktioniert auch ohne Netz/Datenbank)
+  if (p[0] === 'd' && location.hash.length > 1) {
+    try {
+      const d = await inflate(b64(location.hash.slice(1)));
+      document.getElementById('offline').style.display = '';
+      document.getElementById('offline').innerHTML = '<h3>Daten aus dem Etikett selbst (offline lesbar)</h3>' + dl({
+        'Bauteil': d.id, 'Bezeichnung': d.name, 'Kategorie': d.kategorie, 'Material': d.material, 'Masse kg': d.masse_kg, 'Etikett-Version': d.v,
+        'gedruckt bei': d.s, 'Vorgänger-Prüfsumme': d.vh, 'Werk': d.werk, 'Charge': d.charge, 'Produziert': dat(d.pd), 'CO₂ kg': d.co2,
+        'Eingebaut': dat(d.eb), 'Gewerk': d.gew, 'Zustand %': d.zst, 'Letzte Wartung': dat(d.lw), 'Verwertung': d.vw });
+    } catch (e) { console.warn(e); }
+  }
+  // 2) Online-Auflösung über die Datenbank
+  try {
+    const r = await fetch('/api/aufloesen?code=' + encodeURIComponent(code));
+    if (!r.ok) throw new Error((await r.json()).detail);
+    const a = await r.json(); const b = a.bauteil;
+    document.title = b.name;
+    document.getElementById('kopf').innerHTML = `<h3>${esc(b.name)}</h3><p><span class="pill">${esc(b.id)}</span><span class="pill">${esc(b.kategorie)}</span>
+      <span class="pill">${esc(b.phase)}</span> ${esc(b.status || '')}</p>${a.hinweis ? `<p><span class="pill no">${esc(a.hinweis)}</span></p>` : '<p><span class="pill ok">Kennung gültig</span> aktuell aus der Datenbank</p>'}`
+      + dl({ Kennung: code, Material: b.material, Masse: b.masse_kg + ' kg', Zustand: (b.zustand ?? 100) + ' %', Lebenszyklus: b.lebenszyklus, Vorgänger: b.vorgaenger, Nachfolger: b.nachfolger });
+    document.getElementById('daten').innerHTML = Object.entries(b.daten || {}).map(([k, v]) => `<h3>${esc(k)}</h3>` + dl(v)).join('') || '<p class="muted">noch keine Lebenszyklus-Daten</p>';
+    document.getElementById('lauf').innerHTML = '<h3>Lebenslauf</h3><ul class="tl">' + a.ereignisse.map((e) => `<li><span class="z">${dat(e.zeit)}</span> <b>${esc(e.typ)}</b><br>${esc(e.daten?.text || '')}</li>`).join('') + '</ul>';
+  } catch (e) {
+    document.getElementById('kopf').innerHTML = `<h3>Datenbank nicht erreichbar</h3><p class="muted">${esc(e.message)} – Kennung: ${esc(code)}</p>`;
+  }
+})();
+</script>
+</body></html>

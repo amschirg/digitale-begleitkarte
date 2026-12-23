@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scan</title><link rel="icon" href="/static/icon.svg"><link rel="stylesheet" href="/static/style.css?v=20261128a">
+<style>main{max-width:640px}video{width:100%;border-radius:10px;background:#000}</style></head>
+<body><header class="top"><div class="brand"><b>QR-Scan</b></div></header>
+<main>
+  <div class="card"><p class="muted small">Kamera auf den QR-Code eines Bauteils richten. Am Handy ist dafür HTTPS nötig (Browser-Vorgabe).</p>
+    <video id="v" playsinline muted></video><p id="st" class="muted">Kamera wird gestartet …</p>
+    <div class="row"><input id="code" placeholder="oder Code/Adresse eingeben"><button class="btn" id="go">auflösen</button></div></div>
+</main>
+<script src="/static/vendor/jsQR.js"></script>
+<script>
+const go = (t) => { try { const u = new URL(t); location.href = u.pathname + u.hash; } catch (_) { location.href = t.startsWith('PC-') ? '/p/' + t : '/' + t.replace(/^\//, ''); } };
+document.getElementById('go').onclick = () => go(document.getElementById('code').value.trim());
+(async () => {
+  const v = document.getElementById('v'), st = document.getElementById('st');
+  try {
+    v.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    await v.play(); st.textContent = 'suche QR-Code …';
+    const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+    const tick = () => {
+      if (v.readyState >= 2) {
+        c.width = v.videoWidth; c.height = v.videoHeight; g.drawImage(v, 0, 0);
+        const r = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+        if (r && r.data) { st.textContent = 'gefunden: ' + r.data; go(r.data); return; }
+      }
+      requestAnimationFrame(tick);
+    };
+    tick();
+  } catch (e) { st.textContent = 'Kamera nicht verfügbar: ' + e.message; }
+})();
+</script></body></html>

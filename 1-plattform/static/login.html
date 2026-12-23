@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anmelden – Digitale Begleitkarte</title><link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/auth.css"></head>
+<body><div class="auth">
+  <div class="side"><div class="tag" style="color:#fff;opacity:.8" id="ed">PROTOTYP</div>
+    <h1>Digitale Begleitkarte</h1><p>Vom Ziegelwerk über die Baustelle bis zum Rückbau – jedes Bauteil mit lückenloser Historie im Digitalen Zwilling.</p>
+    <ul><li><i>▦</i><span>QR-Begleitkarte je Charge, Palette und Stein (GS1 Digital Link, EPCIS 2.0)</span></li>
+      <li><i>⌂</i><span>Digitaler Zwilling als IFC – aktuell durch jeden Roboter-Verbau</span></li>
+      <li><i>◎</i><span>Jede Rolle sieht nur, was sie sehen soll – vom Werk bis zum Facility Management</span></li></ul>
+    <div class="foot">THA · Modul Digitale Zwillinge</div></div>
+  <div class="form">
+    <h2>Anmelden</h2><p class="sub">Mit E-Mail-Adresse oder Benutzername</p>
+    <div id="msg"></div>
+    <a class="google hidden" id="google" href="/auth/google"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Mit Google anmelden</a>
+    <div class="or hidden" id="or">oder</div>
+    <form id="f"><label for="u">E-Mail oder Benutzername</label><input id="u" autocomplete="username" autocapitalize="none" required>
+      <label for="p">Passwort</label><input id="p" type="password" autocomplete="current-password" required>
+      <button class="btn primary wide" id="go">Anmelden</button></form>
+    <div class="links"><a href="/passwort-vergessen">Passwort vergessen?</a><span id="reg" class="hidden">Noch kein Konto? <a href="/registrieren">Registrieren</a></span></div>
+    <p class="small mut" style="margin-top:14px">Auf dem Handy: <a href="/scan">Scanner-App öffnen</a> · <a href="/scan">Produktpass ohne Anmeldung</a></p>
+    <details class="demobox hidden" id="demobox"><summary>Demo-Zugänge (Passwort „demo“)</summary><div class="demo" id="demo"></div></details>
+  </div></div>
+<script>
+const q = new URLSearchParams(location.search), next = q.get('next') || '/';
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const MSG = {bestaetigt: ['ok', 'E-Mail-Adresse bestätigt. Dein Konto wartet jetzt auf die Freigabe durch den Administrator – du bekommst eine Mail.'],
+  email_ok: ['ok', 'E-Mail-Adresse bestätigt.'], registriert: ['info', 'Fast geschafft: Bitte bestätige deine E-Mail-Adresse über den Link in der Mail.'],
+  link_ungueltig: ['bad', 'Der Link ist abgelaufen oder wurde schon benutzt.'], wartet: ['info', 'Dein Konto wartet noch auf die Freigabe durch den Administrator.'],
+  google_fehler: ['bad', 'Die Anmeldung mit Google ist fehlgeschlagen. Bitte erneut versuchen.'], google_abgelehnt: ['bad', 'Dieses Google-Konto ist hier nicht zugelassen.'],
+  registrierung_aus: ['bad', 'Neue Konten werden nur per Einladung vergeben.'], deaktiviert: ['bad', 'Dieses Konto ist deaktiviert.'],
+  passwort_neu: ['ok', 'Passwort gespeichert – bitte jetzt anmelden.'], abgemeldet: ['info', 'Du bist abgemeldet.']};
+function show(kind, text, extra = '') { $('#msg').innerHTML = `<div class="msg ${kind}">${esc(text)}${extra}</div>`; }
+if (MSG[q.get('msg')]) show(...MSG[q.get('msg')]);
+async function login(u, p) {
+  const r = await fetch('/api/login', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({username: u, password: p})});
+  if (r.ok) { location.href = next; return; }
+  const d = (await r.json()).detail;
+  if (/bestätigen/.test(d)) {
+    show('bad', d, ' <a href="#" id="rs">Link erneut senden</a>');
+    $('#rs').onclick = async (e) => { e.preventDefault(); await fetch('/api/verify/resend', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({email: u})}); show('ok', 'Neuer Bestätigungslink ist unterwegs.'); };
+  } else show('bad', d);
+}
+$('#f').onsubmit = (e) => { e.preventDefault(); login($('#u').value.trim(), $('#p').value); };
+fetch('/api/auth/config').then((r) => r.json()).then((c) => {
+  if (c.google) { $('#google').classList.remove('hidden'); $('#or').classList.remove('hidden'); $('#google').href = '/auth/google?next=' + encodeURIComponent(next); }
+  if (c.registrierung) $('#reg').classList.remove('hidden');
+});
+fetch('/api/me').then((r) => r.json()).then((m) => {
+  $('#ed').textContent = '1 · PLATTFORM (EHEM. V4 PRO)';
+  if (!m.demo_accounts.length) return;
+  $('#demobox').classList.remove('hidden'); if (q.has('demo') || location.hostname === 'localhost') $('#demobox').open = true;
+  $('#demo').innerHTML = m.demo_accounts.map((a) => `<button data-u="${esc(a.username)}"><b>${esc(a.username)}</b>${esc(a.role)}</button>`).join('');
+  document.querySelectorAll('.demo button').forEach((b) => b.onclick = () => login(b.dataset.u, 'demo'));
+});
+</script></body></html>

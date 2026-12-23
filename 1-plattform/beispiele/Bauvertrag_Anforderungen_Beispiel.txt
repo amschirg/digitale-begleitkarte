@@ -1,0 +1,19 @@
+BAUVERTRAG – Auszug Leistungs- und Qualitätsanforderungen (Beispiel)
+Bauvorhaben: Demo-Haus, Mauerwerksbau mit robotischer Verlegung
+
+§ 4 Nachhaltigkeit
+Das Gebäude wird nach LEED v4.1 BD+C mit dem Ziel LEED Gold zertifiziert. Für alle Hauptbaustoffe sind Umweltproduktdeklarationen (EPD nach EN 15804) vorzulegen.
+Der Recyclinganteil der Mauerwerksbaustoffe muss mindestens 10 % betragen.
+Für Bau- und Abbruchabfälle ist eine Verwertungsquote von mindestens 75 % nachzuweisen.
+
+§ 5 Brandschutz
+Die Innenwände des Treppenraums sind feuerbeständig (F 90 / REI 90) auszuführen. Alle Wandbaustoffe müssen der Baustoffklasse A1 (nichtbrennbar) entsprechen.
+
+§ 6 Qualität
+Mauersteine mit einer Druckfestigkeit von mindestens 10 N/mm². Die Lagetoleranz der Steine darf 5 mm nicht überschreiten (DIN 18202).
+
+§ 7 Termine und Dokumentation
+Die Fertigstellung und Abnahme erfolgt bis zum 30.06.2027. Die Bestandsdokumentation ist als IFC-Modell (As-built, Digitaler Zwilling) zu übergeben.
+
+§ 8 Mängelansprüche
+Die Gewährleistung für Mängelansprüche beträgt 5 Jahre ab Abnahme.

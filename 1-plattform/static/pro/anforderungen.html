@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anforderungen – Begleitkarte PRO</title><link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/pro/pro.css">
+<style>.fund{font-size:11.5px;color:var(--mut);font-style:italic} .gen{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.gen button{text-align:left;padding:10px} .gen b{display:block;font-size:13px} .gen span{font-size:11.5px;color:var(--mut)}</style></head>
+<body>
+<header><div class="brand"><span class="tag">PRO</span> Verträge, Anforderungen, LEED & Brandschutz</div>
+<div class="hbtns" style="margin-left:auto"><span id="who" class="small mut"></span><a class="btn ghost" href="/">Dashboard</a></div></header>
+<main class="pro">
+  <div class="box" id="upbox" data-sec="dokumente"><div class="form">
+    <select id="typ"><option value="vertrag">Bauvertrag</option><option value="leed">LEED / Zertifizierung</option><option value="brandschutz">Brandschutzkonzept</option><option value="sonstiges">Sonstiges</option></select>
+    <span class="btn file primary">Dokument hochladen (PDF, DOCX, TXT)<input type="file" id="doc" accept=".pdf,.docx,.txt,.md"></span>
+    <span class="small mut">Anforderungen werden automatisch erkannt (LEED-Credits, REI/F-Klassen, Baustoffklasse, EPD, Recycling-/Verwertungsquote, Toleranzen, Fristen, Gewährleistung …) und laufend gegen den Digitalen Zwilling geprüft.</span></div></div>
+  <div class="kpis" id="kpis" data-sec="anforderungen"></div>
+  <div class="box" data-sec="anforderungen"><h2>Anforderungen und Erfüllung</h2><div style="overflow:auto"><table id="anf"></table></div>
+    <form id="man" class="form" style="margin-top:10px"><input name="titel" placeholder="Anforderung manuell ergänzen" style="flex:1" required>
+      <select name="kategorie"><option>Vertrag</option><option>LEED</option><option>Brandschutz</option><option>Nachhaltigkeit</option><option>Qualität</option><option>Termine</option></select>
+      <button class="btn">Ergänzen</button></form></div>
+  <div class="box" id="genbox" data-sec="nachweise"><h2>Dokumente automatisch erzeugen</h2><div class="gen">
+    <button class="btn" data-art="leed"><b>LEED-Nachweis MR</b><span>EPD, Herkunft &lt; 160 km, Recyclinganteil, Abfall, GWP</span></button>
+    <button class="btn" data-art="brandschutz"><b>Brandschutz-Nachweis</b><span>Feuerwiderstand je Wand, Baustoffklasse, Abweichungen</span></button>
+    <button class="btn" data-art="dop"><b>Leistungserklärungen (DoP)</b><span>Produkte, Chargen, Prüfwerte aus den Begleitkarten</span></button>
+    <button class="btn" data-art="pruefbericht"><b>Prüfbericht Vertrag</b><span>alle Anforderungen mit Status und Nachweis</span></button></div>
+    <h2 style="margin-top:14px">Erzeugte Dokumente</h2><table id="erz"></table></div>
+  <div class="box" data-sec="dokumente"><h2>Hochgeladene Dokumente</h2><table id="docs"></table></div>
+</main>
+<script src="/static/pro/pro.js"></script>
+<script>
+let D;
+async function load() {
+  D = await api('/api/pro/anforderungen');
+  ['#upbox', '#genbox'].forEach(s => $(s).classList.toggle('hidden', !D.darf)); $('#man').classList.toggle('hidden', !D.darf);
+  const A = D.anforderungen, c = s => A.filter(a => a.status === s).length, K = D.kennzahlen;
+  $('#kpis').innerHTML = [['Anforderungen', A.length], ['erfüllt', c('erfüllt')], ['nicht erfüllt', c('nicht erfüllt')],
+    ['offen / nicht prüfbar', A.length - c('erfüllt') - c('nicht erfüllt')], ['GWP Mauerwerk', num((K.gwp_kg || 0) / 1000, 1) + ' t CO₂e'],
+    ['verbaut / bestellt', `${num(K.verbaut, 0)} / ${num(K.bestellt, 0)}`]]
+    .map(([l, v]) => `<div class="kpi"><div class="v" style="font-size:18px">${v}</div><div class="l">${l}</div></div>`).join('');
+  $('#anf').innerHTML = '<tr><th>Kategorie</th><th>Anforderung</th><th>Status</th><th>Nachweis aus Zwilling / Begleitkarte</th><th></th></tr>' +
+    A.map(a => `<tr><td>${esc(a.kategorie)}</td><td><b>${esc(a.titel)}</b><div class="fund">${a.fundstelle ? '„' + esc(a.fundstelle) + '“' : ''}</div></td>
+      <td>${pill(a.status)}</td><td class="small">${esc(a.nachweis)}</td><td>${D.darf ? `<button class="btn ghost" data-del="${a.id}" title="entfernen">✕</button>` : ''}</td></tr>`).join('')
+    || '<tr><td colspan="5" class="mut">Noch keine Anforderungen – Vertrag hochladen (Beispiel: <code>beispiele/Bauvertrag_Anforderungen_Beispiel.docx</code>).</td></tr>';
+  $('#erz').innerHTML = '<tr><th>Dokument</th><th>erstellt</th><th>von</th></tr>' +
+    D.erzeugt.map(e => `<tr><td><a href="/api/pro/datei/dokument/${encodeURIComponent(e.datei)}">${esc(e.name)}</a></td><td>${esc(e.erstellt.slice(0, 16).replace('T', ' '))}</td><td>${esc(e.von)}</td></tr>`).join('');
+  $('#docs').innerHTML = '<tr><th>Datei</th><th>Typ</th><th>hochgeladen</th><th>erkannt</th></tr>' +
+    D.dokumente.map(d => `<tr><td>${esc(d.name)}</td><td>${esc(d.typ)}</td><td>${esc(d.hochgeladen.slice(0, 16).replace('T', ' '))}</td><td class="mono">${d.erkannt.map(esc).join(', ')}</td></tr>`).join('');
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => run(async () => { await api('/api/pro/anforderungen/' + b.dataset.del, {method: 'DELETE'}); load(); }));
+}
+$('#doc').onchange = () => run(async () => {
+  const fd = new FormData(); fd.append('file', $('#doc').files[0]); fd.append('typ', $('#typ').value);
+  const r = await api('/api/pro/anforderungen/upload', {method: 'POST', body: fd});
+  toast(`${r.erkannt.length} Anforderungen erkannt`); $('#doc').value = ''; load();
+});
+$('#man').onsubmit = e => { e.preventDefault(); run(async () => { await api('/api/pro/anforderungen/manuell', {json: Object.fromEntries(new FormData($('#man')))}); $('#man').reset(); load(); }); };
+document.querySelectorAll('[data-art]').forEach(b => b.onclick = () => run(async () => {
+  b.disabled = true; try { const r = await api('/api/pro/dokument/' + b.dataset.art, {method: 'POST'}); toast('Erzeugt: ' + r.datei); location.href = '/api/pro/datei/dokument/' + encodeURIComponent(r.datei); load(); } finally { b.disabled = false; }
+}));
+run(async () => { await whoami(); await load(); });
+</script>
+</body></html>

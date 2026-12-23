@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GAEB xmlns="http://www.gaeb.de/GAEB_DA_XML/DA84/3.2">
+<GAEBInfo><Version>3.2</Version><ProgSystem>Begleitkarte-Prototyp</ProgSystem></GAEBInfo>
+<Award><DP>84</DP><Cur>EUR</Cur><BoQ><BoQInfo><Name>LV Mauerarbeiten Demo-Haus</Name></BoQInfo><BoQBody>
+<BoQCtgy RNoPart="01"><LblTx><p><span>Baustelleneinrichtung</span></p></LblTx><BoQBody><Itemlist>
+<Item RNoPart="0010"><Qty>1.000</Qty><QU>psch</QU><UP>4500.00</UP><Description><CompleteText><DetailTxt><Text><p><span>Einrichten der Baustelle inkl. Roboterarbeitsplätze, Lagerflächen und Stromversorgung.</span></p></Text></DetailTxt><OutlineText><OutlTxt><TextOutlTxt><p><span>Baustelleneinrichtung einrichten, vorhalten und räumen</span></p></TextOutlTxt></OutlTxt></OutlineText></CompleteText></Description></Item>
+</Itemlist></BoQBody></BoQCtgy>
+<BoQCtgy RNoPart="02"><LblTx><p><span>Mauerarbeiten</span></p></LblTx><BoQBody><Itemlist>
+<Item RNoPart="0010"><Qty>47.500</Qty><QU>m2</QU><UP>132.40</UP><Description><CompleteText><DetailTxt><Text><p><span>Planziegel nach EN 771-1, Druckfestigkeitsklasse 10, Rohdichte 0,75, Dünnbettmörtel nach EN 998-2, Versetzen durch Ziegelroboter nach Verlegeplan aus IFC.</span></p></Text></DetailTxt><OutlineText><OutlTxt><TextOutlTxt><p><span>Mauerwerk Außenwand Planziegel d = 36,5 cm, Dünnbettmörtel, robotisch versetzt</span></p></TextOutlTxt></OutlTxt></OutlineText></CompleteText></Description></Item>
+<Item RNoPart="0020"><Qty>10.000</Qty><QU>m2</QU><UP>84.10</UP><Description><CompleteText><DetailTxt><Text><p><span>Planziegel 17,5 cm, sonst wie vor.</span></p></Text></DetailTxt><OutlineText><OutlTxt><TextOutlTxt><p><span>Mauerwerk Innenwand Planziegel d = 17,5 cm, Dünnbettmörtel</span></p></TextOutlTxt></OutlTxt></OutlineText></CompleteText></Description></Item>
+<Item RNoPart="0030"><Qty>6.000</Qty><QU>Stk</QU><UP>168.00</UP><Description><CompleteText><DetailTxt><Text><p><span>Flachsturz inkl. Übermauerung.</span></p></Text></DetailTxt><OutlineText><OutlTxt><TextOutlTxt><p><span>Ziegel-Flachsturz für Wanddicke 36,5 cm, Auflager je 12,5 cm</span></p></TextOutlTxt></OutlTxt></OutlineText></CompleteText></Description></Item>
+<Item RNoPart="0040"><Qty>1.000</Qty><QU>Stk</QU><UP>98.00</UP><Description><CompleteText><DetailTxt><Text><p><span>wie vor</span></p></Text></DetailTxt><OutlineText><OutlTxt><TextOutlTxt><p><span>Ziegel-Flachsturz für Wanddicke 17,5 cm</span></p></TextOutlTxt></OutlTxt></OutlineText></CompleteText></Description></Item>
+</Itemlist></BoQBody></BoQCtgy>
+<BoQCtgy RNoPart="03"><LblTx><p><span>Dokumentation</span></p></LblTx><BoQBody><Itemlist>
+<Item RNoPart="0010"><Qty>1.000</Qty><QU>psch</QU><UP>2800.00</UP><Description><CompleteText><DetailTxt><Text><p><span>Übergabe des Digitalen Zwillings mit Bauteildaten.</span></p></Text></DetailTxt><OutlineText><OutlTxt><TextOutlTxt><p><span>Digitale Bestandsdokumentation (IFC mit Begleitkarte, EPCIS)</span></p></TextOutlTxt></OutlTxt></OutlineText></CompleteText></Description></Item>
+</Itemlist></BoQBody></BoQCtgy>
+</BoQBody></BoQ></Award></GAEB>

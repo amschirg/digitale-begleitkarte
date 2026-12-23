@@ -1,0 +1,32 @@
+# Online-Demo auf Render (render.com) – im Render-Dashboard „New → Blueprint“ und dieses Repository wählen.
+# Version 2 (Datenbank-Vergleich) ist bewusst nicht dabei: sie braucht vier Datenbank-Server.
+services:
+  - type: web
+    name: begleitkarte-1-plattform
+    runtime: docker
+    rootDir: 1-plattform
+    plan: free
+    healthCheckPath: /login
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: DEMO_USERS
+        value: "1"
+      - key: BASE_URL            # nach dem ersten Deploy auf die Render-Adresse setzen, z. B. https://begleitkarte-1-plattform.onrender.com
+        sync: false
+  - type: web
+    name: begleitkarte-3-kreislauf-simulator
+    runtime: docker
+    rootDir: 3-kreislauf-simulator
+    plan: free
+    healthCheckPath: /api/sim-status
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: VARIANTE
+        value: fest
+  - type: web
+    name: begleitkarte-startseite
+    runtime: static
+    rootDir: 0-startseite
+    staticPublishPath: .

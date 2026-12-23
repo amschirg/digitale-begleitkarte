@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mängel – Begleitkarte PRO</title><link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/pro/pro.css">
+<style>
+.m{border:1px solid var(--bd);border-radius:6px;padding:10px 12px;margin-bottom:8px;background:var(--panel)}
+.m.ueber{border-color:var(--bad)} .m h4{margin:0;font-size:13.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.m .meta{font-size:12px;color:var(--mut);margin:4px 0} .m details{font-size:12px} .m img{max-height:90px;border-radius:6px;margin:4px 4px 0 0}
+.verlauf{margin:6px 0 0;padding-left:16px} .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+</style></head>
+<body>
+<header><div class="brand"><span class="tag">PRO</span> Objektüberwachung & Mängel</div>
+<div class="hbtns" style="margin-left:auto"><span id="who" class="small mut"></span><a class="btn ghost" href="/">Dashboard</a><a class="btn ghost" href="/scan">Scanner</a></div></header>
+<main class="pro">
+  <div class="kpis" id="kpis"></div>
+  <div class="grid2" style="grid-template-columns:380px 1fr">
+    <div class="box" id="formbox"><h2>Mangel melden</h2>
+      <form id="f" class="form" style="flex-direction:column;align-items:stretch">
+        <label>Ort
+          <select name="ort" id="ort"><option value="wall">Wand / Bauteil (Schicht + Position)</option><option value="section">Bauabschnitt</option><option value="building">Gebäude allgemein</option></select></label>
+        <div id="ortWall" class="form"><label style="flex:2">Wand<select id="wall"></select></label><label>Schicht<input id="schicht" type="number" min="1" value="1" style="width:70px"></label><label>Position m<input id="pos" type="number" step="0.1" value="0.5" style="width:80px"></label></div>
+        <div id="ortSec" class="form hidden"><label>Abschnitt<input id="sec" type="number" min="1" value="1" style="width:80px"></label></div>
+        <label>Titel<input name="titel" required placeholder="z. B. Stein ausgebrochen, Fuge offen"></label>
+        <div class="form"><label style="flex:1">Kategorie<select name="kategorie" id="kat"></select></label><label style="flex:1">Schwere<select name="schwere" id="schw"></select></label></div>
+        <div class="form"><label style="flex:1">Zuständige Firma<select name="org_id" id="org"></select></label><label>Frist<input type="date" name="frist"></label></div>
+        <label>Beschreibung<textarea name="beschreibung"></textarea></label>
+        <label>Foto<input type="file" name="foto" accept="image/*" capture="environment"></label>
+        <button class="btn primary">Mangel melden</button>
+        <p class="small mut" style="margin:0">Leere Frist = automatisch 3 Tage (schwer) bzw. 14 Tage. Der Mangel wird als Ereignis an die Begleitkarte des Bauteils gehängt; am Handy geht das direkt nach dem QR-Scan.</p>
+      </form></div>
+    <div class="box"><h2>Mängelliste
+      <select id="fs" style="margin-left:auto"><option value="">alle Status</option><option>offen</option><option>in_bearbeitung</option><option>behoben</option><option>abgenommen</option><option>abgelehnt</option></select>
+      <label class="small mut" style="flex-direction:row;display:flex;gap:4px;align-items:center"><input type="checkbox" id="fu"> nur überfällige</label></h2>
+      <div id="gw" class="small mut" style="margin-bottom:8px"></div><div id="list"></div></div>
+  </div>
+</main>
+<script src="/static/pro/pro.js"></script>
+<script>
+let D, ME;
+const LBL = {offen: 'offen', in_bearbeitung: 'in Bearbeitung', behoben: 'behoben – Abnahme ausstehend', abgenommen: 'abgenommen', abgelehnt: 'abgelehnt'};
+async function load(first) {
+  D = await api('/api/pro/maengel');
+  if (first) {
+    $('#kat').innerHTML = D.kategorien.map(k => `<option>${esc(k)}</option>`).join('');
+    $('#schw').innerHTML = D.schwere.map(k => `<option ${k === 'mittel' ? 'selected' : ''}>${esc(k)}</option>`).join('');
+    $('#org').innerHTML = '<option value="">– offen –</option>' + D.firmen.map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join('');
+    $('#wall').innerHTML = D.waende.map(w => `<option value="${esc(w.wall)}" data-n="${w.schichten}">${esc(w.wall_name)}</option>`).join('');
+    if (!D.darf_melden) $('#formbox').innerHTML = '<h2>Mangel melden</h2><p class="mut small">Deine Rolle darf keine Mängel melden.</p>';
+  }
+  const s = D.statistik, ue = D.maengel.filter(m => m.ueberfaellig).length;
+  $('#kpis').innerHTML = [['offen', (s.offen || 0)], ['in Bearbeitung', s.in_bearbeitung || 0], ['behoben (zu prüfen)', s.behoben || 0],
+    ['abgenommen', s.abgenommen || 0], ['überfällig', ue]].map(([l, v]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+  const g = D.gewaehrleistung;
+  $('#gw').innerHTML = g.abnahme ? `Abnahme am <b>${g.abnahme}</b> · Gewährleistung ${g.jahre} Jahre bis <b>${g.ende}</b> → neue Mängel laufen als <b>Gewährleistungsmängel</b>.`
+    : `Bauphase (noch keine Abnahme). Gewährleistungsfrist laut Vertrag: ${g.jahre} Jahre ab Abnahme.`;
+  render();
+}
+function render() {
+  const fs = $('#fs').value, fu = $('#fu').checked;
+  const rows = D.maengel.filter(m => (!fs || m.status === fs) && (!fu || m.ueberfaellig));
+  $('#list').innerHTML = rows.map(m => `<div class="m ${m.ueberfaellig ? 'ueber' : ''}">
+    <h4><span class="mono">${esc(m.nr)}</span> ${esc(m.titel)} ${pill(LBL[m.status] || m.status)} ${m.ueberfaellig ? pill('überfällig') : ''}
+      ${m.phase === 'gewaehrleistung' ? '<span class="pill p-acc">Gewährleistung</span>' : ''}</h4>
+    <div class="meta">${esc(m.kategorie)} · ${esc(m.schwere)} · ${esc(m.wall_name || (m.objekt_kind === 'section' ? 'Abschnitt ' + m.objekt_key : 'Gebäude'))}
+      · zuständig: <b>${esc(m.org_name || 'offen')}</b> · Frist ${esc(m.frist || '–')} · gemeldet ${esc(m.erstellt.slice(0, 16).replace('T', ' '))}</div>
+    ${m.beschreibung ? `<div>${esc(m.beschreibung)}</div>` : ''}
+    <div>${m.fotos.map(f => `<a href="${esc(f)}" target="_blank"><img src="${esc(f)}"></a>`).join('')}</div>
+    <details><summary>Verlauf (${m.verlauf.length})</summary><ul class="verlauf">${m.verlauf.map(v =>
+      `<li>${esc(v.t.slice(0, 16).replace('T', ' '))} – <b>${esc(LBL[v.status] || v.status)}</b> · ${esc(v.wer)} (${esc(v.org || '')})${v.text ? ': ' + esc(v.text) : ''}</li>`).join('')}</ul></details>
+    <div class="acts">${m.element ? `<button class="btn ghost" data-show="${esc(m.element)}">Im Modell zeigen</button>` : ''}
+      ${m.aktionen.length ? `<input placeholder="Kommentar" data-k="${m.id}" style="flex:1;min-width:140px"><input type="file" accept="image/*" data-f="${m.id}" style="max-width:190px">` : ''}
+      ${m.aktionen.map(a => `<button class="btn ${a.status === 'behoben' || a.status === 'abgenommen' ? 'primary' : ''}" data-id="${m.id}" data-s="${a.status}">${esc(a.label)}</button>`).join('')}</div>
+  </div>`).join('') || '<p class="mut">Keine Mängel.</p>';
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => run(async () => {
+    const fd = new FormData(); fd.append('status', b.dataset.s); fd.append('kommentar', $(`[data-k="${b.dataset.id}"]`)?.value || '');
+    const f = $(`[data-f="${b.dataset.id}"]`)?.files[0]; if (f) fd.append('foto', f);
+    await api(`/api/pro/maengel/${b.dataset.id}/status`, {method: 'POST', body: fd}); toast('Status geändert'); load();
+  }));
+  document.querySelectorAll('[data-show]').forEach(b => b.onclick = () => {
+    if (window.top !== window.self) window.top.postMessage({type: 'bk-select', guid: b.dataset.show}, location.origin);
+    else location.href = '/?select=' + b.dataset.show;
+  });
+}
+$('#ort').onchange = () => { $('#ortWall').classList.toggle('hidden', $('#ort').value !== 'wall'); $('#ortSec').classList.toggle('hidden', $('#ort').value !== 'section'); };
+$('#f').onsubmit = e => { e.preventDefault(); run(async () => {
+  const fd = new FormData($('#f')), o = $('#ort').value;
+  fd.delete('ort'); fd.append('kind', o);
+  fd.append('key', o === 'wall' ? $('#wall').value : o === 'section' ? $('#sec').value : 'gebaeude');
+  if (o === 'wall') { fd.append('schicht', $('#schicht').value); fd.append('position', $('#pos').value); }
+  const r = await api('/api/pro/maengel', {method: 'POST', body: fd});
+  toast(`Mangel ${r.nr} gemeldet`); $('#f').reset(); $('#ort').onchange(); load();
+}); };
+$('#fs').onchange = $('#fu').onchange = render;
+run(async () => { ME = await whoami(); await load(true); });
+setInterval(() => run(load), 8000);
+</script>
+</body></html>

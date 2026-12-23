@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abrechnung – Begleitkarte PRO</title><link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/pro/pro.css">
+<style>td select,td input{font-size:12px;padding:3px 5px} .nt td{background:var(--accbg)}</style></head>
+<body>
+<header><div class="brand"><span class="tag">PRO</span> LV, Nachträge & Abschlagsrechnung</div>
+<div class="hbtns" style="margin-left:auto"><span id="who" class="small mut"></span><a class="btn ghost" href="/">Dashboard</a></div></header>
+<main class="pro">
+  <div class="box" data-sec="lv"><div class="form">
+    <span class="btn file" id="upbtn">LV hochladen (GAEB X83/X84, CSV, XLSX)<input type="file" id="lv" accept=".x83,.x84,.x86,.xml,.csv,.xlsx"></span>
+    <span class="small mut" id="meta" style="flex:1">Mengen kommen direkt aus dem Digitalen Zwilling: Jede LV-Position wird einer Regel zugeordnet (z. B. „Wandfläche 36,5 cm“), die die verbauten bzw. geprüften Elemente auswertet. Beispiel-LV liegt in <code>beispiele/</code>.</span></div></div>
+  <div class="box" data-sec="lv rechnungen"><div class="form">
+    <label style="flex-direction:row;align-items:center;gap:6px">Leistungsstand
+      <select id="basis"><option value="geprueft">nur geprüfte/abgenommene Elemente</option><option value="verlegt">alle verlegten Elemente</option></select></label>
+    <button class="btn primary" id="rech" style="margin-left:auto">Abschlagsrechnung erstellen</button></div></div>
+  <div class="kpis" id="kpis" data-sec="lv rechnungen"></div>
+  <div class="box" data-sec="lv nachtraege"><h2 id="posh">Positionen</h2><div style="overflow:auto"><table id="pos"></table></div></div>
+  <div class="grid2">
+    <div class="box" id="ntbox" data-sec="nachtraege"><h2>Nachtrag erfassen</h2>
+      <form id="nt" class="form">
+        <label style="flex:1 1 100%">Kurztext<input name="kurztext" required placeholder="z. B. Zusätzliche Aussparung Haustechnik, Mauerwerk 17,5 cm"></label>
+        <label>Menge<input name="menge" type="number" step="0.001" required style="width:90px"></label>
+        <label>Einheit<select name="einheit"><option>Stk</option><option>m2</option><option>m3</option><option>m</option><option>h</option><option>psch</option></select></label>
+        <label>EP €<input name="ep" type="number" step="0.01" required style="width:100px"></label>
+        <label style="flex:1 1 100%">Begründung<input name="begruendung" placeholder="Anordnung Bauherr vom …, geänderte Planung …"></label>
+        <button class="btn">Nachtrag anbieten</button></form>
+      <p class="small mut">Nachträge werden erst abgerechnet, wenn der Bauherr sie beauftragt.</p></div>
+    <div class="box" data-sec="rechnungen"><h2>Rechnungen</h2><table id="rlist"></table></div>
+  </div>
+</main>
+<script src="/static/pro/pro.js"></script>
+<script>
+let D;
+const ARTEN = {wandflaeche: 'Wandfläche (m²)', wandvolumen: 'Mauerwerksvolumen (m³)', stueck: 'Stückzahl', pauschal_fortschritt: 'Pauschal nach Fortschritt', manuell: 'manuell (%)'};
+async function load() {
+  D = await api('/api/pro/abrechnung?basis=' + $('#basis').value);
+  $('#rech').disabled = !D.darf_erstellen; $('#upbtn').classList.toggle('hidden', !D.darf_erstellen);
+  if (!D.darf_erstellen) $('#ntbox').classList.add('hidden');
+  if (SEC === 'nachtraege') $('#posh').textContent = 'Nachträge'; if (D.meta) $('#meta').innerHTML = `LV: <b>${esc(D.meta.datei || D.meta.name || '')}</b> · ${D.positionen.filter(p => p.quelle === 'LV').length} Positionen · Mengen aus dem Digitalen Zwilling.`;
+  $('#kpis').innerHTML = [['Auftragssumme LV', eur(D.lv_summe)], ['Leistung kumuliert', eur(D.kumuliert)],
+    ['Fortschritt', D.lv_summe ? num(100 * D.kumuliert / D.lv_summe, 1) + ' %' : '–'], ['bisher abgerechnet', eur(D.vorher)],
+    ['neuer Abschlag netto', eur(D.netto)], ['Zahlbetrag brutto', eur(D.brutto)], ['Nachträge offen', eur(D.nt_offen)]]
+    .map(([l, v]) => `<div class="kpi"><div class="v" style="font-size:17px">${v}</div><div class="l">${l}</div></div>`).join('');
+  const ed = D.darf_erstellen;
+  $('#pos').innerHTML = '<tr><th>OZ</th><th>Kurztext</th><th class="num">LV-Menge</th><th>Einh.</th><th class="num">EP</th><th>Regel (Mengenermittlung)</th><th class="num">Modell</th><th class="num">Menge ist</th><th class="num">Betrag</th></tr>' +
+    (SEC === 'nachtraege' ? D.positionen.filter(p => p.quelle === 'NT') : D.positionen).map(p => `<tr class="${p.quelle === 'NT' ? 'nt' : ''}"><td class="mono">${esc(p.oz)}</td>
+      <td>${esc(p.kurztext)}${p.quelle === 'NT' ? `<br>${pill(p.nt_status)} <span class="small mut">${esc(p.nt_begruendung || '')}</span>
+        ${D.darf_pruefen && p.nt_status === 'angeboten' ? `<button class="btn" data-nt="${p.id}" data-s="beauftragt">beauftragen</button><button class="btn ghost" data-nt="${p.id}" data-s="abgelehnt">ablehnen</button>` : ''}` : ''}</td>
+      <td class="num">${num(p.menge, 3)}</td><td>${esc(p.einheit)}</td><td class="num">${eur(p.ep)}</td>
+      <td>${ed ? `<select data-r="${p.id}">${Object.entries(ARTEN).map(([k, l]) => `<option value="${k}" ${p.regel.art === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+          ${p.regel.art === 'manuell' ? `<input type="number" min="0" max="100" value="${p.manuell_prozent || 0}" data-pc="${p.id}" style="width:60px"> %` : ''}
+          ${['wandflaeche', 'wandvolumen', 'stueck'].includes(p.regel.art) ? `<input type="number" step="0.005" value="${p.regel.dicke_m ?? ''}" placeholder="Dicke m" data-d="${p.id}" style="width:72px">` : ''}`
+          : ''}<div class="small mut">${esc(p.regel_text)}</div></td>
+      <td class="num">${p.menge_modell == null ? '–' : num(p.menge_modell, 3)}</td><td class="num">${num(p.menge_ist, 3)}</td>
+      <td class="num">${p.abrechnen ? eur(p.betrag) : '<span class="mut">–</span>'}</td></tr>`).join('') +
+    (SEC === 'nachtraege' ? (D.positionen.some(p => p.quelle === 'NT') ? '' : '<tr><td colspan="9" class="mut">Noch keine Nachträge.</td></tr>') : D.positionen.length ? `<tr class="sum"><td colspan="8">Leistung kumuliert (netto)</td><td class="num">${eur(D.kumuliert)}</td></tr>
+      <tr><td colspan="8">abzgl. bisherige Abschläge</td><td class="num">− ${eur(D.vorher)}</td></tr>
+      <tr><td colspan="8">Sicherheitseinbehalt 5 %</td><td class="num">− ${eur(D.einbehalt)}</td></tr>
+      <tr><td colspan="8">MwSt 19 %</td><td class="num">${eur(D.mwst)}</td></tr>
+      <tr class="sum"><td colspan="8">Zahlbetrag dieser Abschlagsrechnung</td><td class="num">${eur(D.brutto)}</td></tr>`
+     : '<tr><td colspan="9" class="mut">Noch kein LV hochgeladen.</td></tr>');
+  $('#rlist').innerHTML = '<tr><th>Nr.</th><th>Datum</th><th class="num">netto</th><th class="num">brutto</th><th>Status</th><th>Dateien</th></tr>' +
+    D.rechnungen.map(r => `<tr><td>${r.nr}</td><td>${esc(r.datum)}</td><td class="num">${eur(r.netto)}</td><td class="num">${eur(r.brutto)}</td>
+      <td>${pill(r.status)} ${D.darf_pruefen && r.status === 'erstellt' ? `<button class="btn" data-fr="${r.nr}">prüfen & freigeben</button>` : ''}</td>
+      <td>${Object.entries(r.dateien).map(([k, f]) => `<a href="/api/pro/datei/rechnung/${encodeURIComponent(f)}">${k.toUpperCase()}</a>`).join(' · ')}</td></tr>`).join('');
+  document.querySelectorAll('[data-r]').forEach(s => s.onchange = () => run(async () => { await api(`/api/pro/lv/${s.dataset.r}/regel`, {json: {art: s.value}}); load(); }));
+  document.querySelectorAll('[data-pc]').forEach(s => s.onchange = () => run(async () => { await api(`/api/pro/lv/${s.dataset.pc}/regel`, {json: {manuell_prozent: +s.value}}); load(); }));
+  document.querySelectorAll('[data-d]').forEach(s => s.onchange = () => run(async () => {
+    const p = D.positionen.find(x => x.id == s.dataset.d); await api(`/api/pro/lv/${s.dataset.d}/regel`, {json: {art: p.regel.art, kind: p.regel.kind, dicke_m: +s.value || null}}); load(); }));
+  document.querySelectorAll('[data-nt]').forEach(b => b.onclick = () => run(async () => { await api(`/api/pro/nachtrag/${b.dataset.nt}/status`, {json: {status: b.dataset.s}}); load(); }));
+  document.querySelectorAll('[data-fr]').forEach(b => b.onclick = () => run(async () => { await api(`/api/pro/rechnung/${b.dataset.fr}/freigeben`, {method: 'POST'}); load(); }));
+}
+$('#lv').onchange = () => run(async () => {
+  const fd = new FormData(); fd.append('file', $('#lv').files[0]);
+  const r = await api('/api/pro/lv/upload', {method: 'POST', body: fd}); toast(`${r.positionen} Positionen importiert`); $('#lv').value = ''; load();
+});
+$('#basis').onchange = () => run(load);
+$('#rech').onclick = () => run(async () => {
+  const r = await api('/api/pro/rechnung', {json: {basis: $('#basis').value}});
+  toast(`${r.nr}. Abschlagsrechnung erstellt: ${eur(r.brutto)}`); load();
+});
+$('#nt').onsubmit = e => { e.preventDefault(); run(async () => {
+  const o = Object.fromEntries(new FormData($('#nt'))); await api('/api/pro/nachtrag', {json: o}); $('#nt').reset(); toast('Nachtrag angeboten'); load();
+}); };
+run(async () => { await whoami(); await load(); });
+</script>
+</body></html>

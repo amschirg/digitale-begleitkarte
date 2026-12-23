@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digitale Begleitkarte – Prototypen</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d7a5f'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='white' stroke-width='2.6' stroke-dasharray='36 14'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f5f3ee;--card:#fff;--ink:#22221f;--mut:#6b675e;--line:#e4dfd4;--acc:#1d7a5f;--acc-soft:#e6f2ec;--top:#22221f;
+  --qr:#4a90d9;--on:#2f9e78;--off:#e0a526}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--top);color:#f3efe6;padding:22px 32px}
+header .in{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:16px}
+header svg{flex:none}
+header h1{margin:0;font-size:22px}
+header p{margin:2px 0 0;color:#c9c2b3;font-size:14px}
+main{max-width:1240px;margin:0 auto;padding:26px 32px 60px}
+.einst{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin-bottom:22px;display:grid;grid-template-columns:1fr 1fr auto;gap:22px;align-items:end}
+.einst h2{grid-column:1/-1;margin:0;font-size:16px}
+.feld label.t{display:block;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex-wrap:wrap}
+.seg label{cursor:pointer}
+.seg input{display:none}
+.seg span{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;font-size:14px;border-right:1px solid var(--line);background:#fff}
+.seg label:last-child span{border-right:0}
+.seg input:checked+span{background:var(--acc);color:#fff;font-weight:600}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.modus{font-size:13px;color:var(--mut)}
+.modus b{color:var(--ink)}
+.karten{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.karte{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;display:flex;flex-direction:column;gap:12px}
+.karte .nr{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--acc);color:#fff;font-weight:700;font-size:17px}
+.karte h3{margin:0;font-size:18px}
+.karte .ehem{font-size:12px;color:var(--mut)}
+.karte p{margin:0;color:#3d3b35;font-size:14px}
+.karte ul{margin:0;padding-left:18px;font-size:13.5px;color:#3d3b35}
+.karte .opt{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px}
+.karte .opt label.t{font-size:12px;color:var(--mut)}
+.karte select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+.karte .fuss{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:9px;border:1px solid var(--acc);background:var(--acc);color:#fff;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.btn[aria-disabled=true]{background:#d9d5cc;border-color:#d9d5cc;color:#6b675e;cursor:not-allowed}
+.status{font-size:12.5px;color:var(--mut);display:inline-flex;align-items:center;gap:6px}
+.status i{width:9px;height:9px;border-radius:50%;background:#b9b2a3}
+.status.ok i{background:#2f9e78;box-shadow:0 0 0 3px #2f9e7833}
+.status.no i{background:#c2453d}
+.hinweis{margin-top:24px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 22px;font-size:14px;color:#3d3b35}
+.hinweis h2{font-size:15px;margin:0 0 6px}
+.hinweis code{background:#f1ede4;padding:1px 6px;border-radius:5px}
+.varianten{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:10px}
+.var{border-left:4px solid var(--qr);padding:4px 12px;font-size:13.5px}
+.var.on{border-color:var(--on)}.var.off{border-color:var(--off)}
+.var b{display:block}
+@media (max-width:980px){.karten,.varianten{grid-template-columns:1fr}.einst{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <svg viewBox="0 0 32 32" width="40" height="40"><rect width="32" height="32" rx="9" fill="#1d7a5f"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-dasharray="38 15"/><path d="M21.5 8.5l3 3.6-4.6.9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/></svg>
+  <div><h1>Digitale Begleitkarte – Prototypen</h1>
+    <p>Amelie Schirge · Modul Digitale Zwillinge · Technische Hochschule Augsburg · WS 2026/27</p></div>
+</div></header>
+
+<main>
+  <section class="einst">
+    <h2>Einstellungen für alle drei Versionen</h2>
+    <div class="feld"><label class="t">Kennzeichnung</label>
+      <div class="seg" id="g-kennung">
+        <label><input type="radio" name="gk" value="fest"><span><i class="dot" style="background:var(--qr)"></i>QR-Code dauerhaft</span></label>
+        <label><input type="radio" name="gk" value="punktcode"><span><i class="dot" style="background:var(--on)"></i>TipToi online</span></label>
+        <label><input type="radio" name="gk" value="punktoffline"><span><i class="dot" style="background:var(--off)"></i>TipToi offline</span></label>
+      </div></div>
+    <div class="feld"><label class="t">Datenbank (nur Version 2)</label>
+      <div class="seg" id="g-db">
+        <label><input type="radio" name="gd" value="postgres"><span>PostgreSQL</span></label>
+        <label><input type="radio" name="gd" value="polyglot"><span>MongoDB + Neo4j + Redis</span></label>
+      </div></div>
+    <div class="modus" id="modus"></div>
+  </section>
+
+  <section class="karten">
+    <article class="karte" data-app="plattform">
+      <div style="display:flex;gap:12px;align-items:center"><span class="nr">1</span><div><h3>Plattform</h3><div class="ehem">ehemals v4 PRO</div></div></div>
+      <p>So könnte die Begleitkarte im Projektalltag aussehen: Anmeldung mit Rollen, Scanner-App fürs Handy, alle Gewerke, Terminplan, Mängel, Abrechnung und Nachweise.</p>
+      <ul><li>Login z. B. <b>admin</b> / <b>demo</b></li><li>Scanner unter <code>/scan</code> (bei TipToi: simulierter Lesestift)</li></ul>
+      <div class="opt"><div><label class="t">Kennzeichnung</label><select data-k="kennung"></select></div></div>
+      <div class="fuss"><span class="status"><i></i><span>prüfe …</span></span><a class="btn" target="_blank" rel="noopener">Öffnen ↗</a></div>
+    </article>
+    <article class="karte" data-app="datenbanken">
+      <div style="display:flex;gap:12px;align-items:center"><span class="nr">2</span><div><h3>Datenbank-Vergleich</h3><div class="ehem">ehemals v6</div></div></div>
+      <p>Lebenszyklus-Simulation mit echten Datenbanken: alles in PostgreSQL oder verteilt auf MongoDB, Neo4j und Redis – mit Messung der Abfragezeiten.</p>
+      <ul><li>Seite „Datenbank“: verbundene Systeme, Hash-Kette, Benchmark</li><li>Daten bleiben in der Datenbank gespeichert</li></ul>
+      <div class="opt"><div><label class="t">Kennzeichnung</label><select data-k="kennung"></select></div>
+        <div><label class="t">Datenbank</label><select data-k="db"><option value="postgres">PostgreSQL</option><option value="polyglot">MongoDB + Neo4j + Redis</option></select></div></div>
+      <div class="fuss"><span class="status"><i></i><span>prüfe …</span></span><a class="btn" target="_blank" rel="noopener">Öffnen ↗</a></div>
+    </article>
+    <article class="karte" data-app="simulator">
+      <div style="display:flex;gap:12px;align-items:center"><span class="nr">3</span><div><h3>Kreislauf-Simulator</h3><div class="ehem">Varianten-Vergleich und Studie</div></div></div>
+      <p>Vergleich der drei Kennzeichnungen über den ganzen Lebenszyklus: Terminplan, Prozessdaten, Rollen-Scan, Vor- und Nachteile und Studie mit vielen Läufen für die Auswertung.</p>
+      <ul><li>ohne Datenbank, Daten nur im Arbeitsspeicher</li><li>Studie mit CSV-Export für das Paper</li></ul>
+      <div class="opt"><div><label class="t">Kennzeichnung</label><select data-k="kennung"></select></div></div>
+      <div class="fuss"><span class="status"><i></i><span>prüfe …</span></span><a class="btn" target="_blank" rel="noopener">Öffnen ↗</a></div>
+    </article>
+  </section>
+
+  <section class="hinweis">
+    <h2>Die drei Kennzeichnungen</h2>
+    <div class="varianten">
+      <div class="var"><b>QR-Code dauerhaft</b>Feste Adresse (GS1 Digital Link) am Bauteil, Smartphone liest; alle Daten in der Datenbank.</div>
+      <div class="var on"><b>TipToi online</b>Unsichtbares Punktraster, IR-Lesestift liest Nummer + Zone; Inhalt aus der Datenbank.</div>
+      <div class="var off"><b>TipToi offline</b>Je Schritt kommt eine Zone mit Kerndaten dazu – auch ohne Datenbank lesbar.</div>
+    </div>
+  </section>
+  <section class="hinweis" id="start-hinweis"></section>
+</main>
+
+<script src="config.js"></script>
+<script>
+const KENN = { fest: 'QR-Code dauerhaft', punktcode: 'TipToi online', punktoffline: 'TipToi offline' };
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const lokal = ['localhost', '127.0.0.1', ''].includes(location.hostname) || location.protocol === 'file:';
+const C = window.BK_CONFIG || { lokal: {}, online: {} };
+const URLS = lokal ? C.lokal : C.online;
+let G = { kennung: 'fest', db: 'postgres' };
+try { G = Object.assign(G, JSON.parse(localStorage.getItem('bk-start') || '{}')); } catch (_) {}
+
+$$('select[data-k=kennung]').forEach((s) => { s.innerHTML = Object.entries(KENN).map(([k, v]) => `<option value="${k}">${v}</option>`).join(''); });
+$('#modus').innerHTML = lokal ? 'Modus: <b>lokal (Docker)</b>' : 'Modus: <b>Online-Demo</b>';
+$('#start-hinweis').innerHTML = lokal
+  ? '<h2>Starten</h2>Alle drei Versionen laufen mit Docker Desktop: im Ordner <code>Prototyp\neu</code> einmal <code>docker compose up -d --build</code>. Einzelne Versionen lassen sich in Docker Desktop starten und stoppen; der Punkt auf jeder Karte zeigt, ob sie läuft.'
+  : '<h2>Hinweis zur Online-Demo</h2>Die Online-Versionen schlafen nach einiger Zeit ohne Nutzung ein – der erste Aufruf kann dann bis zu einer Minute dauern. Version 2 braucht vier Datenbank-Server und läuft deshalb nur lokal mit Docker.';
+
+function speichern() { try { localStorage.setItem('bk-start', JSON.stringify(G)); } catch (_) {} }
+function linkBauen(karte) {
+  const app = karte.dataset.app, basis = URLS[app], a = $('a.btn', karte);
+  if (!basis) { a.setAttribute('aria-disabled', 'true'); a.removeAttribute('href'); a.textContent = 'nur lokal (Docker)'; return; }
+  const p = new URLSearchParams();
+  $$('select', karte).forEach((s) => p.set(s.dataset.k, s.value));
+  p.set('portal', location.href.split('?')[0]);
+  a.href = basis.replace(/\/$/, '') + '/?' + p.toString();
+}
+function global(k, v) {
+  G[k] = v; speichern();
+  $$(`select[data-k=${k}]`).forEach((s) => { s.value = v; });
+  $$('.karte').forEach(linkBauen);
+}
+$$('#g-kennung input').forEach((r) => { r.checked = r.value === G.kennung; r.onchange = () => global('kennung', r.value); });
+$$('#g-db input').forEach((r) => { r.checked = r.value === G.db; r.onchange = () => global('db', r.value); });
+$$('.karte').forEach((karte) => {
+  $$('select', karte).forEach((s) => { s.value = G[s.dataset.k] || s.value; s.onchange = () => linkBauen(karte); });
+  linkBauen(karte);
+});
+
+// Läuft die Version? (no-cors: erreichbar = Antwort, sonst Fehler)
+async function pruefen(karte) {
+  const basis = URLS[karte.dataset.app], st = $('.status', karte);
+  if (!basis) { st.className = 'status'; $('span', st).textContent = 'nicht online'; return; }
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), lokal ? 3000 : 60000);
+    await fetch(basis.replace(/\/$/, '') + '/static/icon.svg?' + Date.now(), { mode: 'no-cors', cache: 'no-store', signal: ctl.signal });
+    clearTimeout(t); st.className = 'status ok'; $('span', st).textContent = 'läuft';
+  } catch (_) { st.className = 'status no'; $('span', st).textContent = lokal ? 'nicht gestartet' : 'nicht erreichbar'; }
+}
+const alle = () => $$('.karte').forEach(pruefen);
+alle(); setInterval(alle, 15000);
+</script>
+</body>
+</html>

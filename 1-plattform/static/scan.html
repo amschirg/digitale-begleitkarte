@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00706a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/icon.svg">
+<title>Begleitkarte · Scanner</title>
+<style>
+:root{--bg:#f3f5f6;--card:#fff;--tx:#1b2327;--mut:#5f6b72;--bd:#dde3e6;--hov:#eef2f4;--acc:#00706a;--accbg:#dcf3f0;--ok:#2e7d32;--okbg:#e6f2e7;--bad:#a32d2d;--badbg:#fcebeb;--warn:#854f0b;--warnbg:#faeeda}
+@media (prefers-color-scheme:dark){:root{--bg:#12171a;--card:#1a2125;--tx:#e6ecef;--mut:#93a1a8;--bd:#2b353a;--hov:#222b30;--acc:#2fb3aa;--accbg:#0f3433;--ok:#6cc070;--okbg:#173020;--bad:#f09595;--badbg:#3a1a1a;--warn:#fac775;--warnbg:#33260f}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.qrbox{text-align:center} .qrbox img{width:220px;max-width:100%;height:auto;background:#fff;padding:8px;border-radius:6px;margin:8px auto;display:block}
+.qrtabs{display:flex;gap:6px;justify-content:center} .qrtabs button{border:1px solid var(--bd);background:var(--hov);color:var(--tx);border-radius:14px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer} .qrtabs button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--bd);padding:10px 16px calc(10px) 16px;display:flex;align-items:center;gap:10px}
+header .brand{font-weight:650;font-size:16px} header .brand small{display:block;font-weight:400;font-size:12px;color:var(--mut)}
+header .mode{margin-left:auto;font-size:11px;font-weight:600;letter-spacing:.04em;border-radius:6px;padding:3px 8px}
+.mode.sim{background:var(--warnbg);color:var(--warn)} .mode.live{background:var(--okbg);color:var(--ok)}
+main{padding:14px 16px 96px;max-width:640px;margin:0 auto}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav.bottom button{flex:1;border:0;background:none;color:var(--mut);padding:9px 2px 8px;font:inherit;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.bottom button svg{width:22px;height:22px} nav.bottom button.on{color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px;margin-bottom:12px}
+h1{font-size:20px;margin:2px 0 4px} h2{font-size:15px;margin:16px 0 8px}
+.mut{color:var(--mut)} .small{font-size:13px} .tag{font-size:11px;letter-spacing:.06em;font-weight:650;color:var(--acc)}
+input,select,textarea{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx)}
+label.f{display:block;margin:10px 0 4px;font-size:13px;color:var(--mut)}
+.btn{display:block;width:100%;border:1px solid var(--bd);background:var(--hov);color:var(--tx);border-radius:6px;padding:13px 14px;font:inherit;font-weight:600;text-align:left;cursor:pointer;margin-bottom:8px}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff} .btn.danger{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.btn small{display:block;font-weight:400;font-size:12px;opacity:.85}
+.btn.center{text-align:center} .row{display:flex;gap:8px} .row>*{flex:1}
+.cam{position:relative;border-radius:8px;overflow:hidden;background:#111;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center}
+.cam video{width:100%;height:100%;object-fit:cover} .cam .frame{position:absolute;inset:16%;border:3px solid rgba(255,255,255,.85);border-radius:8px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
+.cam .msg{position:absolute;bottom:10px;left:10px;right:10px;text-align:center;color:#fff;font-size:13px;text-shadow:0 1px 2px #000}
+.cam .start{color:#fff;text-align:center;padding:20px} .cam .start button{margin-top:10px}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:6px;padding:2px 8px;background:var(--hov);color:var(--mut)}
+.pill.ok{background:var(--okbg);color:var(--ok)} .pill.bad{background:var(--badbg);color:var(--bad)} .pill.warn{background:var(--warnbg);color:var(--warn)}
+table.kv{width:100%;border-collapse:collapse;font-size:14px} .kv th{text-align:left;color:var(--mut);font-weight:500;padding:6px 10px 6px 0;vertical-align:top;width:40%} .kv td{padding:6px 0;word-break:break-word}
+.kv tr+tr th,.kv tr+tr td{border-top:1px solid var(--bd)}
+.tl{list-style:none;margin:0;padding:0} .tl li{border-left:3px solid var(--bd);padding:4px 0 10px 12px;margin-left:4px;font-size:14px}
+.tl li.fertigung{border-color:#5b7c99} .tl li.bau{border-color:#ba7517} .tl li.betrieb{border-color:#2e7d32} .tl li.bad b{color:var(--bad)}
+.tl .t{font-size:12px;color:var(--mut)}
+.list .it{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:12px 14px;margin-bottom:8px;font:inherit;color:var(--tx)}
+.list .it b{display:block;font-weight:600} .list .it span{font-size:13px;color:var(--mut)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:20}
+.sheet .in{background:var(--card);width:100%;max-width:640px;margin:0 auto;border-radius:8px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.toast{position:fixed;left:16px;right:16px;bottom:84px;background:#1b2327;color:#fff;border-radius:6px;padding:12px 14px;z-index:30;font-size:14px;max-width:608px;margin:0 auto}
+.toast.err{background:var(--bad)} .hidden{display:none!important}
+.demo{display:grid;grid-template-columns:1fr 1fr;gap:6px} .demo button{border:1px solid var(--bd);background:var(--hov);color:var(--tx);border-radius:6px;padding:8px;font:inherit;font-size:12px;text-align:left}
+.demo button b{display:block;font-size:13px}
+img.prev{max-width:100%;border-radius:6px;margin-top:8px}
+.who{font-size:12px;color:var(--mut)} .err{color:var(--bad);font-size:14px;margin-top:8px}
+html.embed header,html.embed nav.bottom,html.embed #back{display:none!important} html.embed main{padding:12px 14px 24px;max-width:none}
+html.embed body{font-size:14px} html.embed .btn{padding:10px 12px;font-size:14px} html.embed .toast{bottom:16px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Begleitkarte<small id="who">Scanner</small></div>
+  <span id="mode" class="mode hidden"></span>
+</header>
+<main id="view"></main>
+<nav class="bottom hidden" id="nav">
+  <button data-v="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16"/></svg>Scannen</button>
+  <button data-v="tasks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Aufgaben</button>
+  <button data-v="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Verlauf</button>
+  <button data-v="more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.5 4-5 7-5s5.8 1.5 7 5"/></svg>Konto</button>
+</nav>
+<script src="/static/vendor/jsQR.js"></script>
+<script>
+const EMBED = new URLSearchParams(location.search).has('embed');
+if (EMBED) document.documentElement.classList.add('embed');
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const S = { me: null, view: 'scan', obj: null, stream: null, raf: null };
+const KIND = { el: 'Bauteil', sscc: 'Palette', lot: 'Charge', gtin: 'Produkt', wall: 'Wand', section: 'Bauabschnitt', building: 'Gebäude' };
+const GOOD = ['angenommen', 'gelagert', 'bereitgestellt', 'freigegeben', 'abgenommen', 'extern_verifiziert', 'geprueft', 'sensorisch_bestaetigt'];
+const BAD = ['reklamiert', 'gesperrt', 'abweichend', 'beschaedigt', 'nacharbeit'];
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { credentials: 'same-origin', ...opts });
+  if (!r.ok) { let t = r.statusText; try { t = (await r.json()).detail || t; } catch (_) {} const e = new Error(t); e.status = r.status; throw e; }
+  return r.json();
+}
+function toast(msg, err) {
+  const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), err ? 5000 : 3000);
+}
+function stopCam() {
+  if (S.raf) cancelAnimationFrame(S.raf); S.raf = null;
+  if (S.stream) S.stream.getTracks().forEach((t) => t.stop()); S.stream = null;
+}
+function setNav() {
+  $('#nav').classList.toggle('hidden', !S.me);
+  document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.v === S.view));
+}
+function go(v) { stopCam(); S.view = v; setNav(); ({ scan: viewScan, tasks: viewTasks, history: viewHistory, more: viewMore, login: viewLogin }[v] || viewScan)(); }
+document.querySelectorAll('#nav button').forEach((b) => b.onclick = () => go(b.dataset.v));
+
+// ------------------------------------------------------------------ Anmeldung
+async function loadMe() {
+  const m = await api('/api/me');
+  S.meta = m;
+  try { S.kz = await api('/api/kennzeichnung'); } catch (_) { S.kz = { variante: 'fest' }; }
+  S.me = m.user.role === 'gast' ? (S.guest ? m.user : null) : m.user;
+  $('#who').textContent = S.me ? (S.me.role === 'gast' ? 'Öffentliche Ansicht' : `${S.me.name} · ${S.me.org || S.me.role_label}`) : 'Scanner';
+  const md = $('#mode'); md.classList.remove('hidden', 'sim', 'live');
+  md.classList.add(m.mode === 'live' ? 'live' : 'sim'); md.textContent = m.mode === 'live' ? 'ECHTBETRIEB' : 'SIMULATION';
+}
+function viewLogin() {
+  const demo = (S.meta?.demo_accounts || []).map((a) => `<button data-u="${esc(a.username)}"><b>${esc(a.username)}</b>${esc(a.role)}</button>`).join('');
+  $('#view').innerHTML = `<div class="card"><div class="tag">ANMELDEN</div><h1>Digitale Begleitkarte</h1>
+    <p class="small mut">Je nach Rolle siehst du unterschiedliche Informationen und Aktionen.</p>
+    <label class="f">E-Mail oder Benutzername</label><input id="u" autocomplete="username" autocapitalize="none">
+    <label class="f">Passwort</label><input id="p" type="password" autocomplete="current-password">
+    <div id="lerr" class="err"></div>
+    <button class="btn primary center" id="lgo" style="margin-top:12px">Anmelden</button>
+    <button class="btn center" id="guest">Ohne Anmeldung (öffentlicher Produktpass)</button>
+    <p class="small" style="text-align:center;margin:6px 0 0"><a href="/registrieren">Konto beantragen</a> · <a href="/passwort-vergessen">Passwort vergessen?</a> · <a href="/login?next=/scan">Mit Google</a></p></div>
+    ${demo ? `<div class="card"><div class="tag">DEMO-ZUGÄNGE · Passwort „demo“</div><div class="demo" style="margin-top:8px">${demo}</div></div>` : ''}`;
+  const doLogin = async () => {
+    try { await api('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: $('#u').value, password: $('#p').value }) });
+      await loadMe(); afterLogin(); }
+    catch (e) { $('#lerr').textContent = e.message; }
+  };
+  $('#lgo').onclick = doLogin; $('#p').onkeydown = (e) => { if (e.key === 'Enter') doLogin(); };
+  $('#guest').onclick = async () => { S.guest = true; await loadMe(); afterLogin(); };
+  document.querySelectorAll('.demo button').forEach((b) => b.onclick = () => { $('#u').value = b.dataset.u; $('#p').value = 'demo'; doLogin(); });
+  setNav();
+}
+function afterLogin() {
+  const open = new URLSearchParams(location.search).get('open');
+  if (open) { if (!EMBED) history.replaceState(null, '', '/scan'); openCode(open); } else go(S.me && S.me.role !== 'gast' ? 'tasks' : 'scan');
+}
+
+// ------------------------------------------------------------------ Scannen
+function viewStift() {
+  const k = S.kz || {};
+  $('#view').innerHTML = `
+    <div class="card"><div class="tag">LESESTIFT · ${esc((k.kurz || '').toUpperCase())}</div><h1>Punktraster lesen</h1>
+      <p class="small mut">Das Punktraster ist mit IR-Tinte gedruckt und mit der Handykamera nicht lesbar. Der IR-Lesestift liefert die
+        <b>Nummer</b> (PC-…) und die <b>Zone</b>. Hier wird der Stift simuliert: Nummer vom Etikett eingeben.</p>
+      <label class="f">Nummer vom Lesestift</label>
+      <div class="row"><input id="pcnr" placeholder="PC-1A2B3C4D" autocapitalize="characters"><button class="btn primary center" id="pcgo" style="flex:0 0 90px;margin:0">Lesen</button></div>
+      ${k.variante === 'punktoffline' ? '<p class="small" style="margin-top:8px"><b>TipToi offline:</b> Der Stift liest zusätzlich die Kerndaten aller gedruckten Zonen – auch ohne Datenbank.</p>' : '<p class="small" style="margin-top:8px"><b>TipToi online:</b> Der Stift liefert nur Nummer + Zone, die Angaben kommen aus der Datenbank.</p>'}</div>
+    <p class="small mut">Tipp: Die Nummern stehen auf den Etiketten (Dashboard → Etiketten).</p>`;
+  const lies = () => openCode(($('#pcnr').value || '').trim());
+  $('#pcgo').onclick = lies; $('#pcnr').onkeydown = (e) => { if (e.key === 'Enter') lies(); };
+}
+function viewScan() {
+  if (S.kz && S.kz.variante !== 'fest') { viewStift(); return; }
+  const secure = window.isSecureContext && navigator.mediaDevices?.getUserMedia;
+  $('#view').innerHTML = `
+    <div class="cam" id="cam">${secure ? `<div class="start"><div>QR-Code einer Palette, Wand, eines Bauabschnitts oder des Gebäudes scannen</div>
+      <button class="btn primary center" id="camgo">Kamera starten</button></div>` :
+      `<div class="start small">Die Kamera im Browser funktioniert nur über <b>HTTPS</b> oder auf <b>localhost</b>.<br><br>
+      Alternative: QR-Code mit der normalen Kamera-App des Handys scannen – der Link öffnet die Begleitkarte direkt hier.</div>`}</div>
+    <div class="card" style="margin-top:12px"><label class="f" style="margin-top:0">Code manuell eingeben (URL, SSCC oder z. B. „sscc:3401…“)</label>
+      <div class="row"><input id="code" placeholder="https://…/00/340123450000000017"><button class="btn primary center" id="codego" style="flex:0 0 90px;margin:0">Öffnen</button></div></div>
+    <p class="small mut">Tipp: Im Dashboard unter „Etiketten“ lassen sich alle QR-Codes zum Testen ausdrucken.</p>`;
+  $('#codego').onclick = () => openCode($('#code').value);
+  $('#code').onkeydown = (e) => { if (e.key === 'Enter') openCode($('#code').value); };
+  const go = $('#camgo'); if (go) go.onclick = startCam;
+}
+async function startCam() {
+  const cam = $('#cam');
+  try {
+    S.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false });
+  } catch (e) { cam.innerHTML = `<div class="start small">Kamera nicht verfügbar: ${esc(e.message)}</div>`; return; }
+  cam.innerHTML = '<video playsinline muted></video><div class="frame"></div><div class="msg">QR-Code in den Rahmen halten</div>';
+  const v = cam.querySelector('video'); v.srcObject = S.stream; await v.play();
+  const c = document.createElement('canvas'); const ctx = c.getContext('2d', { willReadFrequently: true });
+  const det = ('BarcodeDetector' in window) ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+  let busy = false;
+  const tick = async () => {
+    if (!S.stream) return;
+    if (!busy && v.readyState >= 2) {
+      busy = true;
+      try {
+        let txt = null;
+        if (det) { const r = await det.detect(v); if (r.length) txt = r[0].rawValue; }
+        else {
+          const w = 640, h = Math.round(640 * v.videoHeight / v.videoWidth); c.width = w; c.height = h;
+          ctx.drawImage(v, 0, 0, w, h); const img = ctx.getImageData(0, 0, w, h);
+          const q = jsQR(img.data, w, h, { inversionAttempts: 'dontInvert' }); if (q) txt = q.data;
+        }
+        if (txt) { navigator.vibrate?.(60); stopCam(); openCode(txt); return; }
+      } catch (_) {}
+      busy = false;
+    }
+    S.raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+// ------------------------------------------------------------------ Objekt
+async function openCode(code) {
+  if (!code) return;
+  stopCam();
+  S.view = 'obj'; setNav();
+  $('#view').innerHTML = '<p class="mut">Lade Begleitkarte …</p>';
+  try { S.obj = await api('/api/scan/resolve?code=' + encodeURIComponent(code)); S.code = code; renderObj(); }
+  catch (e) { $('#view').innerHTML = `<div class="card"><b>Nicht möglich</b><p class="err">${esc(e.message)}</p><button class="btn center" onclick="go('scan')">Zurück zum Scanner</button></div>`; }
+}
+function pill(status) {
+  const s = String(status || '');
+  const cls = BAD.some((b) => s.includes(b)) ? 'bad' : GOOD.some((g) => s.startsWith(g)) ? 'ok' : 'warn';
+  return `<span class="pill ${cls}">${esc(s)}</span>`;
+}
+function kzBox(c) {
+  const K = c.kennung || { variante: 'fest' };
+  const src = `/api/qr?kind=${encodeURIComponent(c.kind)}&key=${encodeURIComponent(c.id)}&mode=url`;
+  if (K.variante === 'fest') return `    <h2>QR-Code</h2><div class="card qrbox"><div class="qrtabs"><button data-qm="url" class="on">Dauerhaft (zum Drucken)</button><button data-qm="compact">Momentaufnahme (offline)</button></div>
+      <img id="qrimg" alt="QR-Code" src="/api/qr?kind=${encodeURIComponent(c.kind)}&key=${encodeURIComponent(c.id)}&mode=url&scale=6">
+      <div class="small mut" id="qrtxt" style="word-break:break-all">${esc(c.digital_link)}</div>
+      <div class="small" id="qrhint" style="margin-top:6px"><b style="color:#0F6E56">✓ Dauerhafter QR-Code:</b> enthält nur die feste ID dieses Objekts und ändert sich nie – einmal drucken genügt. Alle neuen Einträge erscheinen beim Scannen automatisch.</div>
+      <div class="small mut" style="margin-top:6px">Kompakt-QR: ${c.compact_bytes} Byte${c.compact.match(/W-?\d+C\d+R\d+X?/) ? ` · Außenbedingungen bei Montage: <b>${esc(c.compact.match(/W-?\d+C\d+R\d+X?/)[0])}</b>` : ''}</div>
+      <a class="btn" style="margin-top:8px;text-align:center" id="qrdl" download="QR_${esc(c.kind)}_${esc(c.id).replace(/[^\w-]/g, '_')}.svg" href="/api/qr?kind=${encodeURIComponent(c.kind)}&key=${encodeURIComponent(c.id)}&mode=url&scale=8">QR-Code herunterladen (SVG)</a></div>`;
+  const zonen = K.variante === 'punktoffline'
+    ? `<div class="small" style="margin-top:6px"><b style="color:#0F6E56">Kerndaten am Bauteil (ohne Datenbank lesbar)</b> · ${K.bytes} / ${K.kapazitaet} Byte${K.voll ? ' · Raster voll' : ''}</div>
+       <ol class="small" style="text-align:left;padding-left:18px;margin:4px 0">${(K.zonen || []).map((z) => `<li>${esc(z.kerndaten)}</li>`).join('')}</ol>`
+    : '<div class="small" style="margin-top:6px">Das Raster trägt nur <b>Nummer + Zone</b>; alle Angaben oben kommen aus der Datenbank.</div>';
+  return `<h2>Kennzeichnung · ${esc(K.kurz)}</h2><div class="card qrbox">
+    <img id="qrimg" alt="Punktraster" src="${src}&scale=6" style="background:#fff;width:100%;max-width:360px;height:auto">
+    <div class="small mut">Nr. <b class="mono">${esc(K.nummer)}</b> · gelesen mit IR-Lesestift</div>${zonen}
+    <a class="btn" style="margin-top:8px;text-align:center" download="Raster_${esc(K.nummer)}.svg" href="${src}&scale=8">Punktraster herunterladen (SVG)</a></div>`;
+}
+function renderObj() {
+  const c = S.obj;
+  const st = c.head.Status ?? c.head['QS-Status'];
+  const head = Object.entries(c.head).filter(([k]) => k !== 'Status').map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('');
+  const acts = c.aktionen.map((a, i) => `<button class="btn ${a.style}" data-i="${i}">${esc(a.label)}${a.hint ? `<small>${esc(a.hint)}</small>` : ''}</button>`).join('');
+  const tl = c.timeline.slice().reverse().slice(0, 25).map((t) => `<li class="${t.phase} ${['non_conformant', 'damaged', 'destroyed'].includes(t.disposition) ? 'bad' : ''}">
+    <div class="t">${esc(t.time.slice(0, 16).replace('T', ' '))} · ${esc(t.ebene)}</div><b>${esc(t.step_de)}</b> – ${esc(t.summary)}${t.wetter ? `<div class="t" style="${t.wetter.includes('⚠') ? 'color:#a32d2d' : ''}">☁ ${esc(t.wetter)}</div>` : ''}</li>`).join('');
+  const agg = Object.entries(c.aggregiert || {}).map(([k, v]) => `${esc(k)}: ${v}`).join(' · ');
+  $('#view').innerHTML = `
+    <button class="btn center" id="back" style="width:auto;display:inline-block;padding:7px 12px">← Scanner</button>
+    <div class="card"><div class="tag">${esc(KIND[c.kind] || c.kind)}</div><h1>${esc(c.title)}</h1>
+      <div>${st !== undefined ? pill(st) : ''}</div>
+      <div class="who" style="margin-top:6px">Ansicht: ${esc(c.sicht)}</div></div>
+    ${EMBED && c.kind === 'el' ? `<button class="btn center" id="in3d">Im 3D-Modell zeigen</button>` : ''}
+    ${acts ? `<h2>Aktionen</h2>${acts}` : (S.me && S.me.role !== 'gast' ? '<p class="small mut">Für dieses Objekt gibt es in diesem Zustand keine Aktion für deine Rolle.</p>' : '<p class="small mut">Anmelden, um Aktionen auszuführen.</p>')}
+    ${kzBox(c)}
+    <h2>Angaben</h2><div class="card"><table class="kv">${head || '<tr><td class="mut">keine freigegebenen Angaben</td></tr>'}</table></div>
+    <h2>Lebenslauf</h2><div class="card">${agg ? `<p class="small mut" style="margin-top:0">${agg}</p>` : ''}<ul class="tl">${tl || '<li class="mut">keine sichtbaren Ereignisse</li>'}</ul></div>
+    <a class="small" href="${esc(c.digital_link)}?format=json" target="_blank" rel="noopener">Maschinenlesbar (JSON-LD)</a>`;
+  document.querySelectorAll('[data-qm]').forEach((b) => b.onclick = () => {
+    document.querySelectorAll('[data-qm]').forEach((x) => x.classList.toggle('on', x === b));
+    const h = document.getElementById('qrhint'); if (h) h.innerHTML = b.dataset.qm === 'url' ? '<b style="color:#0F6E56">✓ Dauerhafter QR-Code:</b> enthält nur die feste ID dieses Objekts und ändert sich nie – einmal drucken genügt. Alle neuen Einträge erscheinen beim Scannen automatisch.' : '<b style="color:#BA7517">Momentaufnahme:</b> Daten direkt im Code (offline lesbar) – ändert sich mit jedem Schritt, daher nicht zum Drucken.';
+    const u = `/api/qr?kind=${encodeURIComponent(c.kind)}&key=${encodeURIComponent(c.id)}&mode=${b.dataset.qm}`;
+    $('#qrimg').src = u + '&scale=6'; $('#qrdl').href = u + '&scale=8';
+    $('#qrtxt').textContent = b.dataset.qm === 'url' ? c.digital_link : c.compact;
+  });
+  $('#back').onclick = () => go('scan');
+  if ($('#in3d')) $('#in3d').onclick = () => parent.postMessage({ type: 'bk-select', guid: S.code.split(':').slice(1).join(':') }, location.origin);
+  document.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => openAction(c.aktionen[+b.dataset.i]));
+}
+function openAction(a) {
+  const fields = a.fields.map((f) => {
+    if (f.type === 'select') return `<label class="f">${esc(f.label)}</label><select name="${f.name}">${f.options.map((o) => `<option ${o === f.value ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+    if (f.type === 'photo') return `<label class="f">${esc(f.label)} (optional)</label><input type="file" name="${f.name}" accept="image/*" capture="environment"><img class="prev hidden">`;
+    return `<label class="f">${esc(f.label)}</label><input name="${f.name}" type="${f.type === 'number' ? 'number' : 'text'}" step="any" value="${esc(f.value ?? '')}" ${f.required ? 'required' : ''}>`;
+  }).join('');
+  const sh = document.createElement('div'); sh.className = 'sheet';
+  sh.innerHTML = `<div class="in"><div class="tag">${esc(KIND[S.obj.kind])} · ${esc(S.obj.title)}</div><h1>${esc(a.label)}</h1>
+    ${a.confirm ? `<p class="small" style="background:var(--warnbg);color:var(--warn);padding:8px 10px;border-radius:6px">${esc(a.confirm)}</p>` : ''}
+    <form>${fields}<div id="ferr" class="err"></div>
+    <div class="row" style="margin-top:14px"><button type="button" class="btn center" id="cancel">Abbrechen</button><button class="btn ${a.style === 'danger' ? 'danger' : 'primary'} center">Bestätigen</button></div></form></div>`;
+  document.body.appendChild(sh);
+  sh.querySelector('#cancel').onclick = () => sh.remove();
+  sh.onclick = (e) => { if (e.target === sh) sh.remove(); };
+  sh.querySelectorAll('input[type=file]').forEach((inp) => inp.onchange = () => {
+    const img = inp.nextElementSibling; if (inp.files[0]) { img.src = URL.createObjectURL(inp.files[0]); img.classList.remove('hidden'); }
+  });
+  sh.querySelector('form').onsubmit = async (e) => {
+    e.preventDefault();
+    const fd = new FormData(); const params = {};
+    for (const f of a.fields) {
+      const el = sh.querySelector(`[name="${f.name}"]`);
+      if (f.type === 'photo') { if (el.files[0]) fd.append('foto', el.files[0]); continue; }
+      if (f.required && !el.value) { sh.querySelector('#ferr').textContent = `Bitte „${f.label}“ ausfüllen`; return; }
+      params[f.name] = f.type === 'number' ? parseFloat(el.value) : el.value;
+    }
+    fd.append('kind', S.obj.kind); fd.append('key', S.obj.id); fd.append('action', a.id); fd.append('params', JSON.stringify(params));
+    const btn = sh.querySelector('form button:last-child'); btn.disabled = true; btn.textContent = 'Sende …';
+    try { const r = await api('/api/scan/action', { method: 'POST', body: fd }); sh.remove(); navigator.vibrate?.(40); toast(r.message); if (EMBED) parent.postMessage({ type: 'bk-changed' }, location.origin); openCode(S.code); }
+    catch (err) { sh.querySelector('#ferr').textContent = err.message; btn.disabled = false; btn.textContent = 'Bestätigen'; }
+  };
+}
+
+// ------------------------------------------------------------------ Aufgaben / Verlauf / Konto
+async function viewTasks() {
+  if (!S.me || S.me.role === 'gast') { $('#view').innerHTML = '<div class="card">Aufgaben gibt es nur mit Anmeldung.</div>'; return; }
+  $('#view').innerHTML = '<p class="mut">Lade Aufgaben …</p>';
+  try {
+    const ts = await api('/api/tasks');
+    $('#view').innerHTML = `<div class="tag">MEINE AUFGABEN · ${esc(S.me.role_label)}</div><h1 style="margin-bottom:12px">${ts.length} offen</h1>
+      <div class="list">${ts.map((t, i) => `<button class="it" data-i="${i}"><b>${esc(t.title)}</b><span>${esc(t.sub)}</span></button>`).join('')}</div>
+      <button class="btn center" id="refresh">Aktualisieren</button>`;
+    document.querySelectorAll('.it').forEach((b) => b.onclick = () => { const t = ts[+b.dataset.i]; if (t.open) openCode(`${t.open.kind}:${t.open.key}`); });
+    $('#refresh').onclick = viewTasks;
+  } catch (e) { $('#view').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+async function viewHistory() {
+  if (!S.me || S.me.role === 'gast') { $('#view').innerHTML = '<div class="card">Der Verlauf wird nur mit Anmeldung gespeichert.</div>'; return; }
+  const h = await api('/api/my-history');
+  $('#view').innerHTML = `<div class="tag">MEIN VERLAUF</div><h1 style="margin-bottom:12px">Scans und Meldungen</h1>
+    <div class="list">${h.map((x) => `<button class="it" data-o="${esc(x.object)}"><b>${esc(x.action.replace('aktion:', 'Aktion: ').replace('scan', 'Scan'))}</b>
+    <span>${esc(x.t.replace('T', ' '))} · ${esc(x.object)}</span></button>`).join('') || '<p class="mut">Noch nichts.</p>'}</div>`;
+  document.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { if (b.dataset.o.includes(':')) openCode(b.dataset.o); });
+}
+function viewMore() {
+  const m = S.me || {};
+  $('#view').innerHTML = `<div class="card"><div class="tag">KONTO</div><h1>${esc(m.name || 'Gast')}</h1>
+    <table class="kv"><tr><th>Rolle</th><td>${esc(m.role_label)}</td></tr><tr><th>Firma</th><td>${esc(m.org || '–')}</td></tr>
+    <tr><th>Sieht</th><td class="small">${esc((m.scopes || []).join(', '))}</td></tr><tr><th>Darf</th><td class="small">${esc((m.perms || []).join(', ') || 'nur lesen')}</td></tr></table></div>
+    ${(m.perms || []).includes('dashboard') ? '<a class="btn center" href="/">Zum Dashboard</a>' : ''}
+    ${(m.perms || []).includes('admin') ? '<a class="btn center" href="/admin">Benutzer & Rollen verwalten</a>' : ''}
+    ${m.role && m.role !== 'gast' ? `<div class="card"><div class="tag">PASSWORT ÄNDERN</div><input id="pwold" type="password" placeholder="bisheriges Passwort" style="margin-top:8px">
+      <input id="pwnew" type="password" placeholder="neues Passwort (min. 8 Zeichen)" style="margin-top:6px"><div id="pwerr" class="err"></div>
+      <button class="btn center" id="pwgo" style="margin-top:8px">Passwort speichern</button></div>` : ''}
+    <button class="btn center" id="out">Abmelden</button>
+    <p class="small mut">Zum Startbildschirm hinzufügen: Browser-Menü → „Zum Startbildschirm“. Dann startet der Scanner wie eine App.</p>`;
+  const pg = $('#pwgo'); if (pg) pg.onclick = async () => {
+    try { await api('/api/me/password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ alt: $('#pwold').value, neu: $('#pwnew').value }) }); toast('Passwort geändert'); $('#pwold').value = $('#pwnew').value = ''; }
+    catch (e) { $('#pwerr').textContent = e.message; }
+  };
+  $('#out').onclick = async () => { await api('/api/logout', { method: 'POST' }); S.me = null; S.guest = false; await loadMe(); go('login'); };
+}
+
+(async () => {
+  try { await loadMe(); } catch (e) { $('#view').innerHTML = `<p class="err">Server nicht erreichbar: ${esc(e.message)}</p>`; return; }
+  if (!S.me) {
+    const open = new URLSearchParams(location.search).get('open');
+    if (open && S.meta.user.role === 'gast') viewLogin(); else viewLogin();
+  } else afterLogin();
+})();
+</script>
+</body>
+</html>
